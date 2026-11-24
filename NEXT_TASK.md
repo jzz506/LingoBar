@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-005 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-006` 已完成并通过无头验收；`P0-007`（并行编排）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-007 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-007` 已完成并通过无头验收；`P0-008`（Apple Translation 适配器）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -134,11 +134,16 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-007 并行编排
 
+**状态：完成（2026-11-24）**。分支 `feature/p0-007-orchestration`；提交 `feat: add parallel translation orchestration`。
+
 - 目标：最多 12 个服务并行（架构上限）；每个服务独立超时/取消；部分成功；结果排序。触发策略/服务管理 UI 属 P1。
-- 产物：`Translation/TranslationOrchestrator.swift`、`Translation/ProviderRun.swift`。
+- 产物：`Sources/TranslationKit/Translation/TranslationOrchestrator.swift`、`ProviderRun.swift`；`Tests/TranslationKitTests/TranslationOrchestratorTests.swift`。
 - 验收：
-  - 3 个 Mock（快/慢/失败）验证 2 个成功、1 个失败仍返回。
-  - 取消后无悬挂 Task；超时不拖垮整体。
+  - [x] 3 个 Mock（快/慢/失败）验证 2 个成功、1 个失败仍返回，结果按 sortOrder 排序。
+  - [x] 取消后无悬挂 Task；超时只标记单个 run，不拖垮整体。
+  - [x] 179 个 Swift Testing 全部通过；`swift build` 通过。
+  - [x] 未启动 App/GUI、未发送真实网络请求、未读取生产 Keychain。
+- 未实现：流式聚合到面板、重试策略、Provider 管理 UI。
 - 依赖：P0-006。
 
 ### P0-008 Apple Translation 适配器

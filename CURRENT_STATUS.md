@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-006 / 2026-11-24
+版本：Phase 0.1 / P0-007 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE 均已实现并通过无头验收；P0-007 并行编排尚未开始。翻译编排、OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排均已实现并通过无头验收。P0-008 Apple Translation、OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -134,6 +134,17 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **832K** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App、未发送真实网络请求、未读取生产 Keychain。
 - 未实现/未验证：TranslationOrchestrator（P0-007）、Apple Translation（P0-008）、真实 Provider 网络请求/真实 Key、Provider 配置持久化、Provider 管理 UI。
 
+### 1.12 P0-007 并行翻译编排（2026-11-24）
+
+- 分支：`feature/p0-007-orchestration`；基于 P0-006 HEAD `36d95be`；提交信息：`feat: add parallel translation orchestration`。
+- `TranslationOrchestrator`：单次最多 12 个 Provider；按 `sortOrder`/ID 分批并发；每 Provider 独立超时（默认 30s）；部分成功保留；结果按配置顺序返回。
+- `ProviderRun`：记录 `id/providerID/displayName/sortOrder/state/result/error/duration`；状态为 `succeeded/failed/timedOut/cancelled`；错误为 `configuration/provider/timeout/cancelled`，不含原文/译文/凭证。
+- 取消：调用方取消会取消所有在途子任务；已完成/已取消的 run 返回，不留下 detached task。超时只标记该 run，不拖垮整体。
+- 边界：空集合、重复配置 ID、超过 12 个 Provider 返回 typed `OrchestrationError`；配置无效/未知 Provider 记为单 run 失败，不影响其他 Provider。
+- 测试：**179 tests passed，0 failures**（CoreKit 113 + TranslationKit 66）；新增 6 个编排测试：快/慢/失败三 Provider 部分成功与排序、超时隔离、取消无悬挂、无效配置单点失败、空/超限拒绝、重复 ID 拒绝。
+- 构建：`swift build` 通过；未启动 App、未发送真实网络请求、未读取生产 Keychain。
+- 未实现：流式结果聚合到 UI、Provider 管理、重试策略、真实 Provider 验证。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -172,7 +183,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-006 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-007`（并行编排），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-007 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-008`（Apple Translation 适配器），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 
