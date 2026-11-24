@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-001 / 2026-11-24
+版本：Phase 0.1 / P0-002 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架已实现并通过无头验收；P0-002 尚未授权，翻译/OCR/存储/Keychain/快捷键/GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架与 P0-002 核心模型/存储/Keychain/脱敏日志均已实现并通过无头验收；P0-003 尚未授权，翻译、OCR、Provider 网络请求、快捷键与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -41,7 +41,7 @@
 - ScreenCaptureKit `SCScreenshotManager.captureImage`、`SCContentFilter` 可编译。
 - Carbon `RegisterEventHotKey`、AX `AXUIElementCopyAttributeValue`、`AXIsProcessTrustedWithOptions`、`NSPasteboard`、`SecItemCopyMatching`、`NSPanel` 可编译。
 - 仅 CLT 可编译 SwiftUI 可执行文件；SwiftData 宏不可用；XCTest 不可用，Swift Testing 可用。
-- 未实测：真实屏幕录制、全局快捷键注册、Keychain 写入、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。
+- 未实测：真实屏幕录制、全局快捷键注册、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。Keychain 写入已在 P0-002 用独立测试 service 验证；生产 service 未被测试触碰。
 
 ### 1.5 Phase 0.1 修订（2026-11-24）
 
@@ -66,6 +66,18 @@
 - 脚本从 `/tmp` 调用仍能定位项目根并重建，验证了 cwd 独立性；未启动 App。
 - 临时 Bundle ID：`com.lingobar.LingoBar`，分发前必须确认。
 - 未实现：翻译、OCR、SQLite、Keychain、日志框架、全局快捷键、权限请求、真实 Provider。
+
+### 1.7 P0-002 核心基础设施（2026-11-24）
+
+- 分支：`feature/p0-002-core-infrastructure`；基于 P0-001 HEAD `8acfd8f`；提交信息：`feat: add core models and secure storage foundation`。
+- 模型：`TranslationRequest/Result`、`PromptConfig`、`Usage`、`ProviderConfig`、`AppSettings`、`HistoryItem`；全部 Codable/Sendable，`description` 不含原文、译文、Prompt 或 Key。
+- 存储：SQLite3 + WAL + 外键 + busy timeout；`schema_migrations` 记录版本；每个 migration 在 `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK` 中执行；默认 v1 只建 `history`、`favorites` 与索引；`NSLock` 串行化；close 后操作报 `.closed`。
+- 历史默认关闭：`AppSettings.historyEnabled=false`；本轮没有任何 history 写入 API，App 启动不创建数据库。
+- Keychain：`KeychainStore` 支持可注入 service、upsert/get/update/delete、`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`、不同步 iCloud、错误只含 OSStatus。
+- 日志：`LogRedactor` 对 URL query、`sk-`、`Bearer`、Cookie/Authorization 等脱敏；OSLog 以 `privacy: .private` 输出；不记录原文/译文。
+- 测试：22 个 Swift Testing 全部通过；覆盖迁移幂等/回滚/Schema、8 路并发读、Codable、Keychain CRUD/隔离、脱敏与 description 隐私。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 412K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
+- 未实现：Provider 网络请求、翻译编排、UI、快捷键、OCR、历史/收藏 UI、真实 API 调用。
 
 ## 2. 未验证 / 待决策
 
@@ -103,7 +115,7 @@
 
 ## 5. 下一步
 
-P0-001 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-002`（核心模型、配置、SQLite、Keychain、日志），但**尚未获得授权**；不启动 P0-002，不启动 GUI，不调用真实 API。
+P0-001 与 P0-002 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-003`（全局快捷键与快捷键录制），但**尚未获得授权**；不启动 P0-003，不启动 GUI，不调用真实 API，不注册真实全局快捷键。
 
 ## 6. 完成度自评
 
@@ -154,3 +166,18 @@ P0-001 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-002`�
 | 脚本 cwd 独立性 | 从 `/tmp` 调用成功 |
 | 启动 App | 未执行 |
 | 真实 API / GUI / 权限 / Keychain | 未执行 |
+
+## 9. P0-002 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-002-core-infrastructure` |
+| 模型 | 5 个领域模型 + `Usage`/`PromptConfig`；Codable/Sendable；description 已脱敏 |
+| SQLite | 默认 v1 仅 history/favorites + 索引；WAL、FK、busy timeout；迁移幂等/回滚测试通过 |
+| 历史默认值 | `historyEnabled=false`；无自动写入路径；App 启动不建库 |
+| Keychain | 独立测试 service；CRUD/隔离通过；未触碰生产 service；未弹权限框 |
+| 日志脱敏 | sk-/Bearer/Cookie/Authorization/URL query 测试通过 |
+| 测试 | 22 tests passed，0 failures |
+| 构建 | `swift build` 通过；`.app` 412K；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / GUI / 真实 API / 全局快捷键 / 权限 | 未执行 |
+| 提交 | `feat: add core models and secure storage foundation`（本次提交；hash 见 `git log`） |

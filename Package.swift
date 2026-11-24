@@ -13,7 +13,10 @@ let package = Package(
     targets: [
         .target(
             name: "CoreKit",
-            path: "Sources/CoreKit"
+            path: "Sources/CoreKit",
+            linkerSettings: [
+                .linkedLibrary("sqlite3")
+            ]
         ),
         .executableTarget(
             name: "LingoBarApp",

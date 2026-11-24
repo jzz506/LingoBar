@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 已完成并通过无头验收；`P0-002` 是下一项候选任务，**尚未获得授权**。
+状态：Phase 0.1 文档修订完成；`P0-001` 与 `P0-002` 已完成并通过无头验收；`P0-003` 是下一项候选任务，**尚未获得授权**。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -49,12 +49,20 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-002 核心模型、配置、日志、SQLite、Keychain
 
+**状态：完成（2026-11-24）**。实现于分支 `feature/p0-002-core-infrastructure`。
+
 - 目标：定义 `TranslationRequest/Result`、`ProviderConfig`、`AppSettings`、`HistoryItem`；实现 SQLite 迁移与 Keychain 封装。P0 只建 history/favorites schema，**默认不写入原文/译文**；历史开关默认关闭，用户主动开启后才持久化。
-- 产物：`CoreKit/Models/*`、`Storage/Database.swift`、`Security/KeychainStore.swift`、`Diagnostics/Log.swift`。
-- 验收：
-  - 单元测试覆盖迁移幂等、配置 Codable 往返、密钥不进入 `description`/日志。
-  - Keychain 测试使用独立 service 名，测试后清理。
+- 产物：`Sources/CoreKit/Models/*`、`Sources/CoreKit/Storage/Database.swift`、`Sources/CoreKit/Security/KeychainStore.swift`、`Sources/CoreKit/Diagnostics/Log.swift`。
+- 完成情况：
+  - [x] 5 个领域模型 + `Usage`/`PromptConfig`，Codable/Sendable，`description` 达到隐私要求。
+  - [x] SQLite3、WAL、外键、busy timeout；`schema_migrations`；每个 migration 事务化；默认只建 history/favorites + 索引。
+  - [x] 数据库操作 `NSLock` 串行化；close 后返回 `.closed`；无自动历史写入；App 启动不建库。
+  - [x] Keychain 封装可注入 service、upsert/get/update/delete、设备本地且不同步；错误只含 OSStatus。
+  - [x] OSLog 脱敏：URL query、`sk-`、Bearer、Cookie/Authorization；消息 private。
+  - [x] 22 个 Swift Testing 全部通过（含迁移幂等/回滚、并发读、Keychain CRUD/隔离、模型与日志隐私）。
+  - [x] `swift build`、`scripts/build-app.sh` 回归通过；未启动 App/GUI，未调用真实 API。
 - 依赖：P0-001。
+- 备注：测试 Keychain 使用独立 service，未触碰生产 service；CLT 下 Swift Testing 仍需显式 `-load-plugin-library`。
 
 ### P0-003 全局快捷键与快捷键录制
 

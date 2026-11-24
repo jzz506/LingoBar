@@ -4,7 +4,7 @@
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架已实现并通过无头验收**。P0-002 尚未授权，翻译、OCR、存储、Keychain、快捷键与 GUI 功能均未实现。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架与 P0-002 核心基础设施均已实现并通过无头验收**。P0-003 尚未授权，翻译、OCR、快捷键与 GUI 功能均未实现。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,19 +20,23 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架：
+Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架；P0-002 在同一目标内加入了核心模型、SQLite 迁移、Keychain 封装与脱敏日志：
 
 ```text
 Package.swift
 Sources/CoreKit/LingoBarCore.swift          # 仅稳定元数据
+Sources/CoreKit/Models/                    # TranslationRequest/Result、ProviderConfig、AppSettings、HistoryItem
+Sources/CoreKit/Storage/Database.swift     # SQLite3、WAL、外键、串行迁移
+Sources/CoreKit/Security/KeychainStore.swift
+Sources/CoreKit/Diagnostics/Log.swift
 Sources/LingoBarApp/main.swift             # SwiftUI + AppKit 生命周期占位界面
-Tests/CoreKitTests/CoreKitSmokeTests.swift # Swift Testing 冒烟测试
+Tests/CoreKitTests/                        # Swift Testing：模型、迁移、Keychain、脱敏
 Resources/Info.plist                       # LSUIElement / macOS 14.0
 scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-hoc 签名
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-001 不含翻译、OCR、SQLite、Keychain、日志框架、全局快捷键、权限请求或真实 Provider 调用。十份阶段文档：
+P0-002 仍不含翻译、OCR、Provider 网络请求、全局快捷键、权限请求、设置界面或历史/收藏 UI。数据库不会被 App 启动自动创建；历史默认关闭，且没有任何自动写入原文/译文的代码路径。当前测试总计 **22 个**（含 P0-001 冒烟测试），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏。十份阶段文档：
 
 | 文档 | 内容 |
 |---|---|
@@ -99,4 +103,4 @@ bash scripts/build-app.sh
 
 ## 6. 下一步
 
-P0-001 已完成。下一步是 [NEXT_TASK.md](NEXT_TASK.md) 中的 `P0-002`（核心模型、配置、SQLite、Keychain、日志），但**尚未获得授权**；不启动 P0-002，不启动 GUI，不调用真实 API。
+P0-001 与 P0-002 已完成。下一步是 [NEXT_TASK.md](NEXT_TASK.md) 中的 `P0-003`（全局快捷键与快捷键录制），但**尚未获得授权**；不启动 P0-003，不启动 GUI，不注册真实全局快捷键，不调用真实 API。
