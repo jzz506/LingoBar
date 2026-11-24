@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001`、`P0-002`、`P0-003` 与 `P0-004` 已完成并通过无头验收；`P0-005` 是下一项候选任务，**尚未获得授权**。
+版本：Phase 0.1 / P0-005 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-005` 已完成并通过无头验收；`P0-006` 是下一项候选任务，**尚未获得授权**。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -100,15 +100,27 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-005 悬浮翻译窗口
 
+**状态：完成（2026-11-24）**。实现于分支 `feature/p0-005-floating-panel`；提交 `feat: add floating translation panel`。
+
 - 目标：`NSPanel` + `NSHostingView`；位置、宽度、最大高度、钉住、点外部关闭、Esc/⌘W、⌘P、⌘R、字体缩放。
-- 产物：`UI/FloatingPanel.swift`、`UI/TranslationView.swift`、`UI/PanelPositioner.swift`。
+- 产物：`Sources/CoreKit/UI/PanelPositioner.swift`、`PanelState.swift`、`PanelInteraction.swift`；`Sources/LingoBarApp/UI/FloatingPanel.swift`、`TranslationView.swift`、`TranslationPanelStore.swift`。
 - 验收：
-  - 单元测试位置计算（多屏、鼠标附近、屏幕边缘夹取）。
-  - 不启动 GUI；用快照/布局测试验证尺寸约束。
+  - [x] 位置计算覆盖单屏/多屏/负坐标/鼠标四边/鼠标屏幕外回退/超尺寸面板/previous；结果夹取到 visibleFrame。
+  - [x] 宽度 320–900（默认 420）；高度默认 70% 可见高度，可切 100%；空屏返回 zero。
+  - [x] 面板状态覆盖可见性、钉住、关闭、宽度、高度模式、字号 0.8–1.6、位置模式、内容。
+  - [x] 本地键盘映射 Esc、⌘W、⌘P、⌘R、⌘+/−；不含 ⌘S；不注册 Carbon 全局键。
+  - [x] `FloatingPanel` 配置符合 TECH §11；懒创建单实例；show/hide/close/update；App 启动不创建。
+  - [x] 关闭协调器用 Mock 测试未钉住/钉住/失焦；生产 NSEvent monitor 已编译但未安装。
+  - [x] `TranslationView` 空/加载/结果/错误、多 provider 卡片、长文本滚动、回调缺失时禁用。
+  - [x] 113 个 Swift Testing 全部通过（85 回归 + 28 新增）；`swift build` 与 `.app` 构建回归通过。
+  - [x] 未启动 App/GUI、未创建真实 NSPanel、未安装 NSEvent monitor、未注册真实全局快捷键、未调用真实 API、未申请权限。
+- 未验证：真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点、层级增强（P1）、真实 GUI 布局；面板偏好仅内存。
 - 依赖：P0-001、P0-002。
-- 手工验收：点击外部关闭、钉住跨桌面、层级增强需 GUI。
+- 手工验收：点击外部关闭、钉住跨桌面、焦点行为、真实屏幕上的宽度/高度与滚动需 GUI；全部 `NOT RUN`，等待批准。
 
 ### P0-006 Provider 抽象与首批适配器
+
+**状态：未授权（下一项候选）**。
 
 - 目标：`TranslationProvider` 协议、注册表、配置校验；实现 OpenAI-compatible、Ollama、LM Studio、Mock。区分四种状态：接口协议兼容、官方文档支持、Mock 契约通过、真实 API 已验证；P0 不调用真实 API。
 - 产物：`Providers/TranslationProvider.swift`、`Providers/OpenAICompatibleProvider.swift`、`Providers/LocalOpenAIProvider.swift`、`Providers/MockProvider.swift`。

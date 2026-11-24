@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-004 / 2026-11-24
+版本：Phase 0.1 / P0-005 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退均已实现并通过无头验收；P0-005 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册、真实 AX 取词、真实剪贴板回退与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图均已实现并通过无头验收；P0-006 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -41,7 +41,7 @@
 - ScreenCaptureKit `SCScreenshotManager.captureImage`、`SCContentFilter` 可编译。
 - Carbon `RegisterEventHotKey`、AX `AXUIElementCopyAttributeValue`、`AXIsProcessTrustedWithOptions`、`NSPasteboard`、`SecItemCopyMatching`、`NSPanel` 可编译。
 - 仅 CLT 可编译 SwiftUI 可执行文件；SwiftData 宏不可用；XCTest 不可用，Swift Testing 可用。
-- 未实测：真实屏幕录制、真实全局快捷键注册、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。Keychain 写入已在 P0-002 用独立测试 service 验证；生产 service 未被测试触碰。P0-003 只验证 Carbon API 可编译及 Mock 行为，未调用 `RegisterEventHotKey`。
+- 未实测：真实屏幕录制、真实全局快捷键注册、真实 NSPanel 显示/点外部关闭/跨桌面钉住、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。Keychain 写入已在 P0-002 用独立测试 service 验证；生产 service 未被测试触碰。P0-003 只验证 Carbon API 可编译及 Mock 行为，未调用 `RegisterEventHotKey`。P0-005 用离屏 `NSHostingView` 验证布局，用 Mock `PanelDismissEventSource` 验证关闭策略；未创建 `NSPanel`，未安装 NSEvent monitor。
 
 ### 1.5 Phase 0.1 修订（2026-11-24）
 
@@ -104,6 +104,20 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 696K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
 - 未实现/未验证：真实 AX 取词、真实 NSPasteboard 快照与恢复、真实 CGEvent 复制、GUI 验收；惰性/私有/超大类型仍可能快照失败；恢复与外部写入之间仍有不可消除的竞态。
 
+### 1.10 P0-005 悬浮翻译面板基础设施（2026-11-24）
+
+- 分支：`feature/p0-005-floating-panel`；基于 P0-004 HEAD `ece24f4`；提交信息：`feat: add floating translation panel`。
+- `PanelPositioner`：纯函数，注入 `PanelScreenGeometry`、鼠标点、模式与上一位置；支持 nearMouse/center/top/bottom/left/right/previous；按鼠标所在屏选择，鼠标在全部屏幕外回退首屏居中；负坐标副屏正常；最终夹取到 `visibleFrame`。
+- 尺寸：宽度 320–900，默认 420；高度自适应内容；默认上限 70% 可见高度，可切 100%；显示器窄于 320 时以显示器为准；空屏返回 `.zero`。
+- `TranslationPanelState`：isVisible/isPinned/width/maximumHeightMode/fontScale 0.8–1.6/positioningMode/content/source/target/provider；show/hide/close 清 pin；宽度与字号边界夹取；`PanelKeyboardMapper` 仅映射 Esc、⌘W、⌘P、⌘R、⌘=/⌘⇧=/keypad+、⌘-/keypad-，不含 ⌘S。
+- `FloatingPanel`：NSPanel `.nonactivatingPanel/.borderless/.resizable`、`.floating`、`.canJoinAllSpaces/.fullScreenAuxiliary`、hidesOnDeactivate=false、becomesKeyOnlyIfNeeded=true、背景可拖动、a11y label/role；键盘命令在面板本地处理。
+- `FloatingPanelController`：懒创建单实例；show/hide/close/update；内容/字号变化通过 `onLayoutChange` 重新适配；`store.onClose` 与 panel/dismiss 回调均弱引用，避免循环；deinit 在 MainActor 清理。
+- 关闭：`PanelDismissEventSource` 协议 + `PanelDismissCoordinator`；未钉住时 outsideClick/resignActive 可关闭，钉住时忽略；生产 `AppKitPanelDismissEventSource` 使用 global/local NSEvent monitor + didResignActive selector，已编译但从未安装。
+- 视图：`TranslationView` 包含 header（源/目标/provider/pin/close）、主区 empty/loading/results/error、footer（状态/重试/复制）；多 provider 卡片、流式标记、长文本 `ScrollView`、`textSelection`；无回调时按钮禁用，不伪造 provider 结果。
+- 测试：**113 tests passed，0 failures**（P0-001–004 共 85 个回归 + 28 个面板新增）；覆盖位置模式/边缘夹取/负坐标/多屏/鼠标屏幕外/超尺寸/窄屏、状态初始化/显示隐藏/钉住/关闭/字号边界/键盘映射、Mock 关闭协调器、NSHostingView 离屏空/加载/结果/错误/多卡/长文本/字号布局。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **832K** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App，未创建 NSPanel。
+- 未实现/未验证：真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点、层级增强（P1）、真实 GUI 布局；面板偏好仅内存；`⌘S` 收藏仍为 P1。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -119,6 +133,8 @@
 | P0 Provider 真实 API | 未验证 | P0 只承诺 C/D/M；真实 Key 的 `V` 需用户单独授权 |
 | 历史/收藏默认行为 | 已决策 | P0 只建 schema，默认不写原文/译文；用户主动开启后才保存 |
 | 剪贴板回退 | P0-004 已实现，真实环境未验 | 默认关闭；开启后按 7.3 安全算法；Mock 覆盖快照/恢复/并发；真实惰性/私有类型与 GUI 未验，不承诺字节级恢复 |
+| 悬浮面板真实显示 | P0-005 已实现，GUI 未验 | 离屏布局与位置/状态/Mock 关闭源通过；真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点与层级需人工验收 |
+| 面板偏好持久化 | P0-005 仅内存 | 未新增 schema；宽度/字号/位置/钉住在进程内保持，跨重启持久化需 P1 评估 `AppSettings` 或迁移，不在本阶段擅自扩大 |
 | 插件隔离 | 设计边界已明确 | XPC 不是 OS 沙盒；R-12 保持 Open，P2 才实现 |
 
 ## 3. 环境事实
@@ -140,7 +156,7 @@
 
 ## 5. 下一步
 
-P0-001、P0-002、P0-003 与 P0-004 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-005`，但**尚未获得授权**；不启动 P0-005，不启动 GUI，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor，不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-005 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-006`，但**尚未获得授权**；不启动 P0-006，不启动 GUI，不创建或显示真实 NSPanel，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor，不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 
@@ -237,3 +253,19 @@ P0-001、P0-002、P0-003 与 P0-004 已完成。下一项候选是 [NEXT_TASK.md
 | 构建 | `swift build` 通过；`.app` 696K；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / GUI / 真实 AX / 真实剪贴板 / 真实 CGEvent / 权限 | 未执行 |
 | 提交 | `feat: add safe cross-app selection capture` |
+
+
+## 12. P0-005 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-005-floating-panel` |
+| PanelPositioner | 纯函数；多屏/负坐标/边缘夹取/鼠标屏幕外回退/320–900/70%·100%/previous |
+| Panel state | 可见性/钉住/宽度/高度模式/字号 0.8–1.6/模式/内容；Esc、⌘W、⌘P、⌘R、⌘+/−；无 ⌘S |
+| FloatingPanel | NSPanel 配置符合 TECH §11；懒创建单实例；show/hide/close/update；未在启动时创建 |
+| 关闭协调 | 未钉住 outsideClick/resignActive 可关闭；钉住忽略；生产 monitor 已编译未安装 |
+| TranslationView | 空/加载/结果/错误；多 provider 卡片；长文本滚动；回调缺失时禁用；无网络/收藏/语音/词典 |
+| 测试 | 113 tests passed，0 failures；含 P0-001–004 全回归 |
+| 构建 | `swift build` 通过；`.app` 832K；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / GUI / 真实 NSPanel / 真实事件 monitor / 真实快捷键 / 真实 API / 权限 | 未执行 |
+| 提交 | `feat: add floating translation panel`（hash 见 `git log`） |

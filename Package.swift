@@ -25,7 +25,7 @@ let package = Package(
         ),
         .testTarget(
             name: "CoreKitTests",
-            dependencies: ["CoreKit"],
+            dependencies: ["CoreKit", "LingoBarApp"],
             path: "Tests/CoreKitTests"
         )
     ],
