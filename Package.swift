@@ -8,6 +8,7 @@ let package = Package(
     ],
     products: [
         .library(name: "CoreKit", targets: ["CoreKit"]),
+        .library(name: "TranslationKit", targets: ["TranslationKit"]),
         .executable(name: "LingoBar", targets: ["LingoBarApp"])
     ],
     targets: [
@@ -18,6 +19,11 @@ let package = Package(
                 .linkedLibrary("sqlite3")
             ]
         ),
+        .target(
+            name: "TranslationKit",
+            dependencies: ["CoreKit"],
+            path: "Sources/TranslationKit"
+        ),
         .executableTarget(
             name: "LingoBarApp",
             dependencies: ["CoreKit"],
@@ -27,6 +33,11 @@ let package = Package(
             name: "CoreKitTests",
             dependencies: ["CoreKit", "LingoBarApp"],
             path: "Tests/CoreKitTests"
+        ),
+        .testTarget(
+            name: "TranslationKitTests",
+            dependencies: ["TranslationKit", "CoreKit"],
+            path: "Tests/TranslationKitTests"
         )
     ],
     swiftLanguageModes: [.v6]

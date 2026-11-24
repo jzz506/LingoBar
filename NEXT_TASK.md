@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / P0-005 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-005` 已完成并通过无头验收；`P0-006` 是下一项候选任务，**尚未获得授权**。
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-006` 已完成并通过无头验收；`P0-007`（并行编排）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -120,13 +120,16 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-006 Provider 抽象与首批适配器
 
-**状态：未授权（下一项候选）**。
+**状态：完成（2026-11-24）**。实现于分支 `feature/p0-006-provider-abstraction`；提交 `feat: add provider abstraction and initial adapters`。
 
 - 目标：`TranslationProvider` 协议、注册表、配置校验；实现 OpenAI-compatible、Ollama、LM Studio、Mock。区分四种状态：接口协议兼容、官方文档支持、Mock 契约通过、真实 API 已验证；P0 不调用真实 API。
-- 产物：`Providers/TranslationProvider.swift`、`Providers/OpenAICompatibleProvider.swift`、`Providers/LocalOpenAIProvider.swift`、`Providers/MockProvider.swift`。
+- 产物：`Sources/TranslationKit/Providers/ProviderContract.swift`、`OpenAICompatibleProvider.swift`、`LocalOpenAIProvider.swift`、`MockProvider.swift`、`ProviderRegistry.swift`、`ProviderPresets.swift`；`Transport/` 下端点、HTTP、SSE。
 - 验收：
-  - 契约测试覆盖 SSE/非流式、超时、401/429/5xx、错误脱敏。
-  - 本地模型在未启动时返回可读错误，不崩溃。
+  - [x] 契约测试覆盖 SSE/非流式、超时、401/403/429/5xx、Retry-After、畸形 JSON、取消、重定向与凭证脱敏。
+  - [x] 本地模型在未启动时返回可读错误，不崩溃。
+  - [x] 173 个 Swift Testing 全部通过；`swift build` 与 `.app` 构建回归通过。
+  - [x] 未启动 App/GUI、未读取生产 Keychain、未发送真实网络请求、未调用真实 API。
+- 未验证：真实 Provider 请求、真实 Key、Provider 配置持久化、管理 UI。
 - 依赖：P0-002。
 
 ### P0-007 并行编排

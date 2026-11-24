@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-005 / 2026-11-24
+版本：Phase 0.1 / P0-006 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图均已实现并通过无头验收；P0-006 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE 均已实现并通过无头验收；P0-007 并行编排尚未开始。翻译编排、OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -118,6 +118,22 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **832K** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App，未创建 NSPanel。
 - 未实现/未验证：真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点、层级增强（P1）、真实 GUI 布局；面板偏好仅内存；`⌘S` 收藏仍为 P1。
 
+### 1.11 P0-006 Provider 抽象与首批适配器（2026-11-24）
+
+- 分支：`feature/p0-006-provider-abstraction`；基于 P0-005 HEAD `7618142`；提交信息：`feat: add provider abstraction and initial adapters`。
+- 新 target：`TranslationKit`，依赖 `CoreKit`；`TranslationKitTests` 依赖 `TranslationKit` + `CoreKit`；不引入第三方依赖。
+- `TranslationProvider`：`ProviderDescriptor`/`ProviderCapabilities`、`validate`、`translate`、`stream -> AsyncThrowingStream<ProviderEvent, Error>`；`ProviderEvent.delta/usage/completed`；typed `ProviderError` 覆盖配置、端点、认证、限流、服务端、超时、取消、连接、解码、空响应、流不完整等；`ProviderCredentialStore` 可注入（生产 Keychain，测试 InMemory）。
+- `ProviderRegistry`：注册/按 ID 查找/能力发现/配置解析/启用状态/确定性排序；重复 ID、未知类型、禁用、缺 model、缺 Base URL 均返回 typed error。
+- `OpenAICompatibleProvider`：默认 `https://api.openai.com/v1`，POST `/chat/completions`；可选 Bearer；模型、system/user Prompt、源/目标语言、stream；非流式与 SSE 共用解析；401/403/429（含 Retry-After）/5xx/4xx 映射；不自动重试；错误不含响应体。
+- `LocalOpenAIProvider`：Ollama `http://localhost:11434/v1`、LM Studio `http://localhost:1234/v1`；无 Key；只允许 loopback；本地未启动时返回可读 `.connection` 错误，不崩溃。
+- `MockProvider`：确定性 `[MOCK TRANSLATION]` 输出，支持流式/非流式/延迟/错误/取消，零网络、零凭证；`AsyncThrowingStream(unfolding:)` 响应 consumer cancellation。
+- HTTP/SSE：`URLSessionConfiguration.ephemeral`、无 cache/cookies、8MB 响应上限、跨源 redirect 拒绝、TLS/超时/取消映射；SSE 处理 UTF-8 跨 chunk、CRLF/LF、multiline data、`[DONE]`、delta、usage、畸形事件与缓冲上限。
+- 安全：API Key 只通过 `ProviderCredentialStore` 读取；`ProviderConfig` Codable 不含 Key；不写 SQLite；不打印原文/译文/Authorization/Cookie；错误只含状态码/请求 ID/脱敏 URL；拒绝 `file://`/`javascript:`/userinfo/远程明文 HTTP/URL query 凭证；不实现 OAuth 或会员凭证复用。
+- 首次启动：`ProviderPresets.firstRun()` 只启用 Mock；Ollama/LM Studio 为本地 preset、默认关闭、无 model、无 Key；远程付费 Provider 不创建、不自动调用。
+- 测试：**173 tests passed，0 failures**（CoreKit 113 + TranslationKit 60）；覆盖非流式/SSE/Unicode 分块/CRLF/multiline/`[DONE]`/缺 `[DONE]`/401/403/429/Retry-After/5xx/空响应/畸形 JSON/超时/取消/本地连接拒绝/非法 URL/凭证脱敏/重复 ID/缺 model/缺 Base URL/Mock 确定性/端点规范化/redirect 策略。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **832K** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App、未发送真实网络请求、未读取生产 Keychain。
+- 未实现/未验证：TranslationOrchestrator（P0-007）、Apple Translation（P0-008）、真实 Provider 网络请求/真实 Key、Provider 配置持久化、Provider 管理 UI。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -156,7 +172,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-005 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-006`，但**尚未获得授权**；不启动 P0-006，不启动 GUI，不创建或显示真实 NSPanel，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor，不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-006 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-007`（并行编排），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 

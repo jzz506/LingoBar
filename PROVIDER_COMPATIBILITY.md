@@ -108,6 +108,19 @@
 
 本表的 P0/P1 是计划阶段，不等于已 `V`。P0 只承诺 `C/D/M`；`V` 必须在用户提供 Key 并明确同意后单独测试，且测试请求应最小化、记录费用风险。
 
+**P0-006 实现状态（2026-11-24）**：
+
+| 能力 | 状态 | 证据/边界 |
+|---|---|---|
+| 通用 OpenAI-compatible 适配器 | `C/D/M` | 端点、请求、非流式、SSE、错误映射；契约测试用 stub，无真实请求 |
+| Ollama 本地适配器 | `C/D/M` | `http://localhost:11434/v1`；仅 loopback；无 Key；未启动时返回可读错误 |
+| LM Studio 本地适配器 | `C/D/M` | `http://localhost:1234/v1`；仅 loopback；无 Key；未启动时返回可读错误 |
+| Mock 适配器 | `M` | 确定性输出、延迟/错误/取消；零网络/零凭证 |
+| 首次启动默认 | 已实现 | 仅 Mock 启用；本地 preset 关闭且无 model；远程付费不创建/不调用 |
+| Keychain 凭证注入 | 已实现（测试隔离） | `provider:<id>:apiKey`；生产 service 未被测试触碰 |
+| 真实 API `V` | **NOT RUN** | 未读取真实 Key、未发送真实网络请求；需单独批准 |
+| Apple Translation | 未实现 | P0-008 可选；不阻塞 P0-014 |
+
 ## 5. 推荐接入顺序
 
 ### P0（最小可用）
