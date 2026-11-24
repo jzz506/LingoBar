@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-009 / 2026-11-24
+版本：Phase 0.1 / P0-010 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施均已实现并通过无头验收。OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落均已实现并通过无头验收。OCR 结果窗口、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -169,6 +169,23 @@
 - **未执行**：真实屏幕录制权限、真实 ScreenCaptureKit 捕获、真实多显示器覆盖层 NSPanel、鼠标拖拽、Esc 事件、跨屏拼接（P1）、窗口截图（仅检测策略）。以上需人工 GUI 验收。
 - 安全：未请求屏幕录制权限、未创建覆盖层、未读取屏幕内容；`SystemShareableContentProvider`/`SystemScreenCaptureService` 仅编译。
 
+### 1.15 P0-010 Vision OCR 与基础段落（2026-11-24）
+
+- 分支：`feature/p0-010-vision-ocr`；基于 P0-009 HEAD `0bb58bb`。
+- 新增 `Sources/OCRKit/OCRModels.swift`：`NormalizedRect`（归一化、top-left 原点、裁剪、union/intersection/IoU）、`OCRRegion`（原文、bbox、confidence、`isLowConfidence`）、`OCRParagraph`、`OCRResult`、`OCRConfiguration`、`OCRError`、`OCRRecognizing`。
+- 新增 `Sources/OCRKit/VisionOCRProvider.swift`：`VNRecognizeTextRequest`；`recognitionLevel`、语言校正、自动语言检测、语言列表；Vision bottom-left → OCRKit top-left 转换集中在 `VisionOCRMapping`；空图返回空结果；失败抛 typed `recognitionFailed`，不包含识别文本。
+- 新增 `Sources/OCRKit/ParagraphBuilder.swift`：原始 region 按 top-left 阅读顺序排序；垂直重叠 > 50% 归同一行、行内按 x 排序；段落合并要求水平重叠 > 30%、top-to-top 行距 < 1.8×中位行高、字高差 < 40%；拉丁加空格、CJK 不加；默认保留行尾连字符（不删除字符）；空文本忽略；低置信度保留并标记。
+- 新增 `Sources/OCRKit/OCRQualityMetrics.swift`：CER、WER、关键 token 命中率、阅读顺序 LCS、bbox IoU、归一化中心误差、`OCRQualityReport`。
+- 测试：新增 22 个（总计 **223**：CoreKit 127 + OCRKit 22 + TranslationKit 74）；包含合成 fixture：中英混排、空图、低对比度、旋转 90°、科研样本。
+- 中英混排结果：3 段、顺序正确，包含 `LingoBar`、`离线`、`quick`；bbox 全部在 [0,1]。
+- **合成科研 fixture（1400×700，非真实论文）**：CER **0.1034**、WER **0.3571**、关键 token **0.75**、几何阅读顺序 **1.0**、bbox 平均 IoU **0.8329**、归一化中心误差 **0.00384**、低置信度 0。
+  - 原始识别：`NiTi B2 B19' Ti89.5Cr3Sn7.5` / `20 K 300 °C MPa J•kg 1 • K1` / `Figure 1. Stress-strain response`。
+  - 失败：`B19′`→`B19'`；`J·kg⁻¹·K⁻¹` 的上下标与间隔号被破坏为 `J•kg 1 • K1`；未自动修正。
+  - 文本行 LCS 仅 0.333，是因为两行存在字符错误；几何顺序（按 bbox 匹配）为 1.0。报告同时记录两者，不把字符错误误报为阅读顺序错误。
+- 构建：`swift build` 通过；`swift test` 223 passed；`bash scripts/build-app.sh` 产出 **928K** `.app`（OCRKit 尚未被 App UI 链接）；arm64、Info.plist lint、ad-hoc codesign 通过。
+- **未验证**：真实论文截图、真实低质量扫描、手写/竖排/多列/表格、复杂公式语义、真机 GUI；OCRKit 未接入 App。以上为 `USER GUI VERIFIED — NOT RUN`。
+- 安全：未申请屏幕录制/辅助功能权限、未捕获真实屏幕、未读取外部文件、未调用网络/API。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -207,7 +224,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-009 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-010`（Vision OCR + 基础段落），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-010 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-011`（OCR 结果窗口与自动复制），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 

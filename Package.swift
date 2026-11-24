@@ -9,6 +9,7 @@ let package = Package(
     products: [
         .library(name: "CoreKit", targets: ["CoreKit"]),
         .library(name: "TranslationKit", targets: ["TranslationKit"]),
+        .library(name: "OCRKit", targets: ["OCRKit"]),
         .executable(name: "LingoBar", targets: ["LingoBarApp"])
     ],
     targets: [
@@ -38,6 +39,16 @@ let package = Package(
             name: "TranslationKitTests",
             dependencies: ["TranslationKit", "CoreKit"],
             path: "Tests/TranslationKitTests"
+        ),
+        .target(
+            name: "OCRKit",
+            dependencies: ["CoreKit"],
+            path: "Sources/OCRKit"
+        ),
+        .testTarget(
+            name: "OCRKitTests",
+            dependencies: ["OCRKit", "CoreKit"],
+            path: "Tests/OCRKitTests"
         )
     ],
     swiftLanguageModes: [.v6]

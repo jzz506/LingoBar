@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-009 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-009` 已完成并通过无头验收；`P0-010`（Vision OCR + 基础段落）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-010 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-010` 已完成并通过无头验收；`P0-011`（OCR 结果窗口与自动复制）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -175,12 +175,17 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-010 Vision OCR + 基础段落
 
+**状态：完成（2026-11-24）**。分支 `feature/p0-010-vision-ocr`；提交 `feat: add Vision OCR and basic paragraph building`。
+
 - 目标：`VNRecognizeTextRequest` 离线 OCR；语言指定；按行/块合并的基础段落（行分组/阅读顺序）；返回 bounding box。二维码 P1；智能段落完整算法、多列/复杂表格 P2。
-- 产物：`OCR/VisionOCRProvider.swift`、`OCR/ParagraphBuilder.swift`。
+- 产物：`Sources/OCRKit/OCRModels.swift`、`VisionOCRProvider.swift`、`ParagraphBuilder.swift`、`OCRQualityMetrics.swift`。
 - 验收：
-  - 固定 PNG fixture 的文本与坐标快照测试（容差）。
-  - 中英混排、空图、低对比度、旋转 90° 四类样本。
-  - 合成科研 fixture：图注/坐标轴/图内标注、NiTi/B2/B19′/Ti89.5Cr3Sn7.5、20 K/300 °C/MPa/J·kg⁻¹·K⁻¹、希腊字母/上下标、成分/温度/力学性能表、双栏阅读顺序；记录 CER/WER/关键 token/顺序/bbox 误差。
+  - [x] 合成 fixture：中英混排、空图、低对比度、旋转 90°。
+  - [x] 中英混排 3 段顺序正确；`LingoBar`/`离线`/`quick` 命中；bbox 归一化在 [0,1]。
+  - [x] 科研合成样本：CER 0.1034、WER 0.3571、token 0.75、几何顺序 1.0、IoU 0.8329、中心误差 0.00384。
+  - [x] 原始 OCR 与后处理分离：保留 region 原文；段落只做行拼接，不删除/修正字符；低置信度保留并标记。
+  - [x] 223 tests passed；`.app` 928K；未启动 GUI/未捕获屏幕/未调用真实 API。
+  - [ ] 真实论文/扫描/手写/竖排/多列/表格/公式：人工样本验收 NOT RUN。
 - 依赖：P0-009。
 
 ### P0-011 OCR 结果窗口与自动复制
