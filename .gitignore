@@ -1,0 +1,57 @@
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# DSH local project metadata (never part of the product)
+.dsh-project-memory/
+
+# SwiftPM / Xcode build output
+.build/
+.swiftpm/
+DerivedData/
+*.xcarchive
+*.xcresult
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+
+# Generated application artifacts
+*.app
+*.dmg
+*.pkg
+*.ipa
+*.dSYM
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+.credentials/
+credentials.json
+credentials.plist
+secrets.local.*
+
+# Local databases / user data
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Logs, temporary files and test artifacts
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.tmp/
+tmp/
+TestResults/
+coverage/

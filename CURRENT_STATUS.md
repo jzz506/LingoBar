@@ -1,0 +1,130 @@
+# CURRENT_STATUS
+
+版本：Phase 0.1 / 2026-11-24
+日期：2026-11-24
+阶段：Phase 0.1（Specification Hardening）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0 范围收敛为四条核心旅程与基础设施；尚未开始 P0 编码，P0-001 等待用户单独授权。**
+
+## 1. 已完成
+
+### 1.1 Bob 功能盘点
+
+- 读取 Bob.app 1.22.0（build 265）的 `Info.plist`、`Bob.sdef`、`en.lproj/Localizable.strings`（863 条）与公开帮助文档，未启动 GUI、未操作键鼠、未读取用户私有数据。
+- 覆盖翻译、OCR、原图翻译、Provider、插件、系统集成、历史/收藏/词典/朗读、设置与权限。
+- 形成 96 项功能矩阵，全部映射到 P0–P3 或明确标记为不复制项；见 [FEATURE_MATRIX.md](FEATURE_MATRIX.md)。
+
+### 1.2 官方文档证据
+
+- 版本与变更：<https://bobtranslate.com/general/changelog.html>
+- 翻译指南：<https://bobtranslate.com/guide/quickstart/translate.html>
+- OCR 指南：<https://bobtranslate.com/guide/quickstart/ocr.html>
+- 服务清单：<https://bobtranslate.com/service/>
+- 服务管理：<https://bobtranslate.com/guide/advance/service.html>
+- 插件规范：<https://bobtranslate.com/plugin/quickstart/translate.html>、<https://bobtranslate.com/plugin/quickstart/ocr.html>、<https://bobtranslate.com/plugin/quickstart/info.html>
+- AppleScript：<https://bobtranslate.com/guide/integration/applescript.html>
+- Raycast：<https://bobtranslate.com/guide/integration/raycast.html>
+- BobHelper：<https://bobtranslate.com/guide/advance/bobhelper.html>
+- FAQ：<https://bobtranslate.com/faq/>
+
+### 1.3 Provider 合规调查
+
+- 已核查 OpenAI、Anthropic、Google Gemini、DeepSeek、Kimi、智谱 GLM、阿里 Qwen/DashScope、Ollama、LM Studio、GitHub Copilot。
+- 结论：消费级会员（ChatGPT Plus、Claude Pro/Max、Gemini CLI/Code Assist、Qwen Code、GLM Coding Plan、Kimi 会员、Copilot）均不能作为第三方应用的通用 API；官方路径是 API Key 或本地模型。OpenAI 的 “Sign in with ChatGPT” 额度共享是否向 LingoBar 开放为 `UNVERIFIED`。
+- 见 [PROVIDER_COMPATIBILITY.md](PROVIDER_COMPATIBILITY.md)。
+
+### 1.4 技术可行性
+
+已通过本机 SDK 头文件/`swiftinterface` 与无头探针验证：
+
+- SwiftUI/AppKit、Vision、ScreenCaptureKit、Accessibility、NaturalLanguage、AVFoundation、Security、JavaScriptCore、Translation、Carbon 框架存在且可导入。
+- Vision `RecognizeDocumentsRequest`（macOS 26+）可返回段落与 bounding box；`VNRecognizeTextRequest` 中英 OCR 可返回归一化坐标。
+- ScreenCaptureKit `SCScreenshotManager.captureImage`、`SCContentFilter` 可编译。
+- Carbon `RegisterEventHotKey`、AX `AXUIElementCopyAttributeValue`、`AXIsProcessTrustedWithOptions`、`NSPasteboard`、`SecItemCopyMatching`、`NSPanel` 可编译。
+- 仅 CLT 可编译 SwiftUI 可执行文件；SwiftData 宏不可用；XCTest 不可用，Swift Testing 可用。
+- 未实测：真实屏幕录制、全局快捷键注册、Keychain 写入、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。
+
+### 1.5 Phase 0.1 修订（2026-11-24）
+
+- **定位**：LingoBar 是个人使用优先的 macOS 菜单栏翻译与 OCR 工具；第一用户是软件所有者本人；Bob 1.22.0 是长期参考基线，不是逐项复制合同。
+- **P0 范围**：只承诺四条核心旅程（跨应用划词、输入框翻译、截图翻译、截图 OCR）+ SwiftPM/AppKit/SwiftUI、SQLite/Keychain、全局快捷键、AX 取词、悬浮窗、Provider 抽象/Mock/OpenAI-compatible/Ollama/LM Studio、Vision OCR、基础结果展示、权限检测、日志脱敏。
+- **阶段调整**：历史完整功能、收藏 UI、ECDICT、TTS、二维码 → P1；智能段落完整算法、多列/表格、原图翻译、JS 插件、AppleScript/Shortcuts/Raycast → P2；Anthropic/Gemini 原生适配器 → P1。
+- **矩阵计数**：96 项不变；阶段计数改为 **P0 33 / P1 43 / P2 19 / P3 1**。矩阵是长期参考，不代表 96 项都要在 P0 完成。
+- **Provider**：P0 的适配器为 5 个：Mock、通用 OpenAI-compatible、Ollama、LM Studio、可选 Apple Translation；矩阵 P0 Provider 功能行为 5 条（PRV-59/60/68/69/72），其中 PRV-72 是通用连接/错误/流式能力，不是独立适配器；OpenAI/DeepSeek/Kimi/GLM/Qwen 的命名预设与原生适配、PRV-71 企业代理/网关放 P1；四态 C/D/M/V 分开记录。
+- **剪贴板**：回退默认关闭；先完整快照再发 `⌘C`；无法快照则放弃且不清空；覆盖多类型/多 item；changeCount 并发保护；secure input 不发送；不承诺字节级恢复。
+- **性能**：150ms 只定义 `hotkey_to_panel_visible`；`selection_acquisition`、`provider_first_token`、`provider_completion`、`ocr_total` 分别记录。
+- **科研 OCR**：新增合成 fixture 专项，记录 CER/WER、关键 token、阅读顺序、bbox；不把公式语义理解作为承诺，不自动修正冒充正确。
+- **插件**：明确 XPC ≠ OS 沙盒；Entitlements/API 白名单/Keychain/文件/网络/资源限制/负向测试未验证前，R-12 保持 Open。
+- **验证边界**：区分 `ENGINEERING VERIFIED` 与 `USER GUI VERIFIED`；未批准的 GUI 测试标 `NOT RUN`。
+
+## 2. 未验证 / 待决策
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 最低 macOS 版本 | 建议 14.0 | Apple Translation 需 macOS 15+；14.0 可覆盖 ScreenCaptureKit 截图与 SMAppService。最终以用户目标用户群决定 |
+| 分发方式 | 建议 Developer ID 直接分发 | 无沙箱限制，适合 AX/全局快捷键/插件；Mac App Store 需另验 |
+| 原图翻译质量 | 方案已定，效果未验 | P2 实现；需真实截图与字体/背景样本评测 |
+| Bob 插件二进制兼容 | 目标子集 | 只承诺 `translate/ocr/tts` + `info.json` 的 JS 子集，不承诺全部私有行为 |
+| 免费内置模型 | 不内置第三方 Key | Bob 的免费额度绑定 Bob 自身；LingoBar 不转售、不共享 Key |
+| Pro 限制数字 | `SECONDARY` | “每天 15 次翻译/10 次 OCR”来自第三方文章与商店页截图，未在官方文档逐字确认 |
+| 公证/签名 | 阻塞于证书 | 本机 0 valid identities；P3 前需 Apple Developer ID |
+| GUI 验收 | 未执行 | 按测试要求，需用户逐项批准；`USER GUI VERIFIED` 全部 `NOT RUN` |
+| P0 Provider 真实 API | 未验证 | P0 只承诺 C/D/M；真实 Key 的 `V` 需用户单独授权 |
+| 历史/收藏默认行为 | 已决策 | P0 只建 schema，默认不写原文/译文；用户主动开启后才保存 |
+| 剪贴板回退 | 已决策，未实现 | 默认关闭；开启后按 7.3 安全算法；不承诺字节级恢复 |
+| 插件隔离 | 设计边界已明确 | XPC 不是 OS 沙盒；R-12 保持 Open，P2 才实现 |
+
+## 3. 环境事实
+
+- macOS 27.0（26A428），arm64。
+- Swift 6.4；仅 Command Line Tools；SDK 27.0；无 Xcode.app。
+- `xcodebuild` 报 “requires Xcode”。
+- 可用磁盘约 67 GiB。
+- Bob.app 1.22.0（build 265），bundle id `com.hezongyidev.Bob`，minOS 12.0。
+- 本机 DSH 已启用 provider：deepseek、antigravity、codex、kimi、qwen、opencode_go；另有若干 disabled。该信息只说明本机配置/订阅跟踪，不代表可复用其会员授权；未读取或输出任何凭证。
+
+## 4. 阻塞与风险
+
+- 无 Xcode：SwiftData、XCTest、UI 测试、归档/公证链不可用；P0 采用 SQLite3 + Swift Testing + 手工 `.app` 打包脚本。
+- 无签名身份：只能 ad-hoc 本地运行，不能稳定分发。
+- 屏幕录制/辅助功能/自动化权限：必须由用户在 GUI 中授予；Phase 0 不自动申请。
+- 原图翻译是 P2 的高风险项，不能按普通 OCR 估算。
+- Bob 的功能与插件规范会继续变化；以 1.22.0 为基线并保留版本差异表。
+
+## 5. 下一步
+
+Phase 0.1 文档修订完成，等待用户单独批准 `P0-001`。批准后先搭建可构建、可测试、无 GUI 的骨架；本次修订授权不包含编码授权。
+
+## 6. 完成度自评
+
+| Phase 0 完成标准 | 状态 |
+|---|---|
+| Bob 主要功能完整盘点 | 完成（96 项矩阵） |
+| 功能矩阵覆盖率检查 | 完成（模块/阶段/证据三列检查） |
+| AI 会员接入有证据分类 | 完成（官方/二次/未验证分级） |
+| 架构与关键 API 可行性验证 | 完成（编译探针；运行期待 P0） |
+| 优先级与依赖清晰 | 完成（P0–P3 + 依赖图） |
+| 风险与未解决问题明确 | 完成（风险登记册） |
+| 可直接进入 P0 的任务拆分 | 完成（P0-001–P0-014） |
+
+### Phase 0.1 修订验收
+
+| 检查项 | 状态 |
+|---|---|
+| 十份文档保留、无新增/删除 | 完成 |
+| 96 个 Feature ID 唯一、无重复 | 完成 |
+| 模块/阶段统计一致（33+43+19+1=96） | 完成 |
+| PRD/矩阵/路线/Next Task 优先级一致 | 完成 |
+| Provider 首批范围与四态区分 | 完成 |
+| 剪贴板安全规则一致 | 完成 |
+| 性能五指标定义一致 | 完成 |
+| ENGINEERING/USER GUI 边界 | 完成 |
+| 无源码/凭证/GUI/键鼠/权限改动 | 完成 |
+
+## 7. 交付校验（2026-11-24，Phase 0.1）
+
+- 十份文件齐全：README、PROJECT_ROADMAP、PRD、FEATURE_MATRIX、TECHNICAL_DESIGN、PROVIDER_COMPATIBILITY、RISK_REGISTER、TEST_PLAN、CURRENT_STATUS、NEXT_TASK。
+- 功能矩阵：96 个唯一 ID；模块计数 24+18+5+7+4+14+10+8+6=96；阶段计数 33+43+19+1=96。
+- 风险登记册：28 条（R-01–R-28），含触发即停条件。
+- P0 任务：P0-001–P0-014，共 14 项，含依赖与验收标准。
+- 内部 Markdown 链接检查：0 个断链。
+- 本阶段未启动 GUI、未模拟键鼠、未修改系统快捷键、未自动申请权限、未调用付费 API。

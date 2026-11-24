@@ -1,0 +1,73 @@
+# LingoBar
+
+> 版本：Phase 0.1 / 2026-11-24
+
+LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
+
+> 当前状态：**Phase 0.1（Specification Hardening）文档修订完成，等待 P0-001 单独授权**。尚未开始 P0 编码。
+>
+> LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
+
+## 1. 产品目标
+
+- **个人使用优先**：先解决本人高频的论文/技术文档阅读、跨应用取词、截图 OCR、图表与公式标注识别；不假设存在商业用户群体，不为商业化增加功能。
+- 原生 macOS 体验：菜单栏常驻、全局快捷键、悬浮翻译窗口、系统级取词与截图。
+- 长期功能参考：用 96 项矩阵追踪 Bob 的划词、输入、截图、原图翻译、离线 OCR、连续 OCR、二维码、词典、历史、收藏、朗读、插件与外部集成；按个人使用频率分阶段交付，不把矩阵当成 P0 合同。
+- 本地优先：不依赖必须长期付费维护的自建后端；能用 macOS 本地能力时优先本地。
+- Provider 可扩展：统一抽象接口，翻译、OCR、TTS 相互独立；支持 API Key、本地模型和未来的官方授权方式。
+- 合规接入：不抓 Cookie、不复制私有 Token、不逆向非公开接口、不把 Coding Plan 当通用 API、不把会员凭证写入日志。
+- 无付费墙：不复制 Bob 的 Pro 限制；第三方服务本身的费用由用户自行承担。
+
+## 2. 当前阶段
+
+Phase 0.1 只做跨文档一致性修订，不进行编码。十份交付文档：
+
+| 文档 | 内容 |
+|---|---|
+| [PRD.md](PRD.md) | 产品需求、用户流程、验收标准 |
+| [FEATURE_MATRIX.md](FEATURE_MATRIX.md) | Bob 全功能矩阵、覆盖检查、阶段映射 |
+| [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) | 原生技术方案、关键 API、原图翻译、插件与安全 |
+| [PROVIDER_COMPATIBILITY.md](PROVIDER_COMPATIBILITY.md) | AI 会员/API/本地模型的合规兼容性 |
+| [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) | P0–P3 路线、依赖与退出标准 |
+| [RISK_REGISTER.md](RISK_REGISTER.md) | 风险、触发条件与缓解措施 |
+| [TEST_PLAN.md](TEST_PLAN.md) | 无头测试策略、Mock、人工 GUI 验收边界 |
+| [CURRENT_STATUS.md](CURRENT_STATUS.md) | 已完成、未验证、阻塞与下一步 |
+| [NEXT_TASK.md](NEXT_TASK.md) | 可直接进入 P0 的任务拆分 |
+| [README.md](README.md) | 本文件 |
+
+## 3. 本机开发环境（已核实）
+
+| 项目 | 值 |
+|---|---|
+| macOS | 27.0，build 26A428，arm64 |
+| Swift | 6.4（swiftlang-6.4.0.34.1） |
+| 开发工具 | 仅 Command Line Tools；`xcodebuild` 不可用，无 Xcode.app |
+| SDK | `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`，27.0 |
+| 代码签名 | `security find-identity -v -p codesigning` 返回 0 valid identities |
+| 构建 | `swift build` 可用；`swift test` 需 Swift Testing（XCTest 不在 CLT 中）；SwiftUI 可执行文件可用 `swiftc` 直接编译 |
+| 已知限制 | SwiftData 宏插件缺失；XCTest/UI 测试/公证需要 Xcode 或 Developer ID |
+
+详细证据与命令见 [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) 第 13 节与 [TEST_PLAN.md](TEST_PLAN.md)。
+
+## 4. 设计原则
+
+1. 本地优先，不建立不必要的服务器。
+2. 不强制使用某个 AI Provider；所有 Provider 通过统一接口接入。
+3. 翻译、OCR、语音合成相互独立。
+4. 本地数据与密钥安全存储；密钥只进 Keychain，不进配置文件、日志或崩溃报告。
+5. 错误可追踪，但默认不上传任何内容；用户主动导出诊断时才包含脱敏日志。
+6. 单个服务不可用不影响主程序；并行请求允许部分成功。
+7. 不为功能数量牺牲基本交互体验；P0 先保证取词、翻译、截图、OCR 四条主链路稳定。
+8. 所有“已实现”结论必须有测试、探针或官方文档依据；推测标记 `UNVERIFIED`。
+
+## 5. 不做什么
+
+- 不做账号系统、订阅、付费解锁或 Pro 仿制。
+- 不搭建必须长期付费维护的翻译后端。
+- 不复制 Bob 的图标、插画、文案、界面截图或私有资源。
+- 不通过抓取 Cookie、复制私有 Token、逆向非公开接口来复用会员权益。
+- 不在 Phase 0 启动会抢占前台的 GUI 测试、模拟键鼠、修改系统快捷键或自动申请权限。
+
+## 6. 下一步
+
+等待用户评审 Phase 0.1 文档并**单独批准 P0-001**。批准前不开始编码；批准后从 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-001` 开始，不跳过验收标准。

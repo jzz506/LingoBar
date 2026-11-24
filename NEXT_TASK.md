@@ -1,0 +1,183 @@
+# NEXT_TASK
+
+版本：Phase 0.1 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 是下一项候选任务，**尚未获得编码授权**。
+
+> 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
+>
+> 所有任务默认无头执行；任何需要屏幕录制、辅助功能、自动化、键鼠模拟或前台窗口的步骤，必须单独列出并等待用户批准。
+
+**P0 边界**：只做四条核心旅程（跨应用划词、输入框翻译、截图翻译、截图 OCR）+ 基础设施。P0 **不做**：历史/收藏 UI、ECDICT、TTS、二维码、智能段落完整算法、多列/复杂表格、原图翻译、JS 插件、AppleScript/Shortcuts/Raycast、Anthropic/Gemini 原生适配、真实付费 API 验证。
+
+## 0. 执行顺序
+
+```text
+P0-001 骨架与构建
+  └─ P0-002 核心模型/配置/日志/存储
+       ├─ P0-003 快捷键与设置
+       ├─ P0-004 取词
+       ├─ P0-005 悬浮窗口
+       ├─ P0-006 Provider 抽象 + OpenAI-compatible + 本地模型
+       │    └─ P0-007 并行编排/超时/取消/部分失败
+       ├─ P0-008 Apple Translation（macOS 15+）
+       ├─ P0-009 截图与选区
+       │    └─ P0-010 Vision OCR + 基础段落
+       │         └─ P0-011 OCR 结果窗口/自动复制
+       └─ P0-012 菜单栏/权限引导/日志面板
+P0-013 测试与构建验证
+P0-014 P0 验收与人工 GUI 清单
+```
+
+## 1. P0 任务
+
+### P0-001 建立可构建骨架
+
+- 目标：SwiftPM 包 + 最小 AppKit/SwiftUI 应用 + 手工 `.app` 打包脚本。
+- 产物：`Package.swift`、`Sources/LingoBarApp/main.swift`、`Sources/CoreKit/`、`scripts/build-app.sh`、`Resources/Info.plist`。
+- 验收：
+  - `swift build` 成功。
+  - `scripts/build-app.sh` 产出 `build/LingoBar.app`，`file` 显示 arm64 Mach-O。
+  - 不启动 GUI。
+- 依赖：无。
+- 备注：CLT-only；不要引入 SwiftData/XCTest。
+
+### P0-002 核心模型、配置、日志、SQLite、Keychain
+
+- 目标：定义 `TranslationRequest/Result`、`ProviderConfig`、`AppSettings`、`HistoryItem`；实现 SQLite 迁移与 Keychain 封装。P0 只建 history/favorites schema，**默认不写入原文/译文**；历史开关默认关闭，用户主动开启后才持久化。
+- 产物：`CoreKit/Models/*`、`Storage/Database.swift`、`Security/KeychainStore.swift`、`Diagnostics/Log.swift`。
+- 验收：
+  - 单元测试覆盖迁移幂等、配置 Codable 往返、密钥不进入 `description`/日志。
+  - Keychain 测试使用独立 service 名，测试后清理。
+- 依赖：P0-001。
+
+### P0-003 全局快捷键与快捷键录制
+
+- 目标：Carbon `RegisterEventHotKey` 封装；设置页录制组合键；冲突检测。
+- 产物：`Hotkey/HotkeyManager.swift`、`Hotkey/ShortcutRecorder.swift`。
+- 验收：
+  - 单元测试验证 KeyCombo 解析/序列化/冲突。
+  - 不自动注册真实全局快捷键；用依赖注入的 `HotkeyRegistrar` mock 测试。
+- 依赖：P0-001。
+- 手工验收：真实注册需用户批准。
+
+### P0-004 跨应用取词
+
+- 目标：AX 优先；剪贴板模拟复制是**默认关闭**的回退，只有用户主动开启后才使用；发送事件前完成可快照性检查，存在无法可靠保存的类型则放弃本次回退；恢复前校验 changeCount，用户期间有新复制则不覆盖；超时/取消/异常清理；secure input 不发送事件。
+- 产物：`Capture/SelectionReader.swift`、`Capture/PasteboardSnapshot.swift`。
+- 验收：
+  - Mock AX 元素返回 `kAXSelectedTextAttribute`。
+  - 多 item/多类型（text/RTF/HTML/PNG/fileURL）恢复；大型图片；惰性数据提供者；无法快照时放弃且不清空。
+  - 模拟复制超时、用户同时执行新复制、secure input、取消/异常路径均不覆盖用户新内容。
+  - 无选中文本、AX 无权限、超时、焦点变化四类错误可区分。
+- 依赖：P0-002。
+- 手工验收：真实跨应用取词需辅助功能权限，单独批准。
+
+### P0-005 悬浮翻译窗口
+
+- 目标：`NSPanel` + `NSHostingView`；位置、宽度、最大高度、钉住、点外部关闭、Esc/⌘W、⌘P、⌘R、字体缩放。
+- 产物：`UI/FloatingPanel.swift`、`UI/TranslationView.swift`、`UI/PanelPositioner.swift`。
+- 验收：
+  - 单元测试位置计算（多屏、鼠标附近、屏幕边缘夹取）。
+  - 不启动 GUI；用快照/布局测试验证尺寸约束。
+- 依赖：P0-001、P0-002。
+- 手工验收：点击外部关闭、钉住跨桌面、层级增强需 GUI。
+
+### P0-006 Provider 抽象与首批适配器
+
+- 目标：`TranslationProvider` 协议、注册表、配置校验；实现 OpenAI-compatible、Ollama、LM Studio、Mock。区分四种状态：接口协议兼容、官方文档支持、Mock 契约通过、真实 API 已验证；P0 不调用真实 API。
+- 产物：`Providers/TranslationProvider.swift`、`Providers/OpenAICompatibleProvider.swift`、`Providers/LocalOpenAIProvider.swift`、`Providers/MockProvider.swift`。
+- 验收：
+  - 契约测试覆盖 SSE/非流式、超时、401/429/5xx、错误脱敏。
+  - 本地模型在未启动时返回可读错误，不崩溃。
+- 依赖：P0-002。
+
+### P0-007 并行编排
+
+- 目标：最多 12 个服务并行（架构上限）；每个服务独立超时/取消；部分成功；结果排序。触发策略/服务管理 UI 属 P1。
+- 产物：`Translation/TranslationOrchestrator.swift`、`Translation/ProviderRun.swift`。
+- 验收：
+  - 3 个 Mock（快/慢/失败）验证 2 个成功、1 个失败仍返回。
+  - 取消后无悬挂 Task；超时不拖垮整体。
+- 依赖：P0-006。
+
+### P0-008 Apple Translation 适配器
+
+- 目标：macOS 15+ 使用 `Translation` 框架；语言可用性检查；不支持时隐藏/禁用并解释。**可选，不阻塞 P0-014。**
+- 产物：`Providers/AppleTranslationProvider.swift`。
+- 验收：
+  - `@available` 分支编译；不可用语言返回 typed error。
+  - 不在无语言包环境调用下载。
+- 依赖：P0-006。
+- 备注：`TranslationSession(installedSource:target:)` 需 macOS 26；15–25 用 `.translationTask` 桥接。
+
+### P0-009 截图与选区
+
+- 目标：ScreenCaptureKit 抓屏；多显示器选择覆盖层；窗口自动框选；Esc 取消。
+- 产物：`Capture/ScreenCaptureService.swift`、`Capture/SelectionOverlay.swift`、`Capture/WindowDetector.swift`。
+- 验收：
+  - 坐标变换单元测试（全局/本地/Retina scale/负坐标屏）。
+  - Mock `SCShareableContent` 验证窗口过滤。
+- 依赖：P0-001。
+- 手工验收：真实屏幕录制权限、跨屏选区。
+
+### P0-010 Vision OCR + 基础段落
+
+- 目标：`VNRecognizeTextRequest` 离线 OCR；语言指定；按行/块合并的基础段落（行分组/阅读顺序）；返回 bounding box。二维码 P1；智能段落完整算法、多列/复杂表格 P2。
+- 产物：`OCR/VisionOCRProvider.swift`、`OCR/ParagraphBuilder.swift`。
+- 验收：
+  - 固定 PNG fixture 的文本与坐标快照测试（容差）。
+  - 中英混排、空图、低对比度、旋转 90° 四类样本。
+  - 合成科研 fixture：图注/坐标轴/图内标注、NiTi/B2/B19′/Ti89.5Cr3Sn7.5、20 K/300 °C/MPa/J·kg⁻¹·K⁻¹、希腊字母/上下标、成分/温度/力学性能表、双栏阅读顺序；记录 CER/WER/关键 token/顺序/bbox 误差。
+- 依赖：P0-009。
+
+### P0-011 OCR 结果窗口与自动复制
+
+- 目标：OCR 文本展示、编辑选择、自动复制、窗口复用。二维码 P1；连续识别 P2。
+- 产物：`UI/OCRResultView.swift`、`OCR/OCRSession.swift`。
+- 验收：
+  - 自动复制开关逻辑单测；自动复制只写文本，并显式记录覆盖行为（不承诺保留原剪贴板其他类型）。
+  - 二维码、连续识别不纳入 P0 验收。
+- 依赖：P0-005、P0-010。
+
+### P0-012 菜单栏、设置、权限引导、日志面板
+
+- 目标：菜单栏入口、设置窗口、权限状态检测（不自动申请）、脱敏日志导出。
+- 产物：`UI/MenuBarController.swift`、`UI/SettingsView.swift`、`Permissions/PermissionCenter.swift`、`Diagnostics/LogView.swift`。
+- 验收：
+  - 权限状态枚举与引导文案测试；日志脱敏测试（API Key/Authorization/Cookie 字段）。
+- 依赖：P0-002、P0-003。
+
+### P0-013 测试与构建验证
+
+- 目标：`swift test`（Swift Testing）+ `swift build -c release` + app bundle 脚本；CI 脚本；五项性能指标分别采样。
+- 产物：`Tests/`、`scripts/verify.sh`、`docs/BUILD.md`。
+- 验收：
+  - 全部测试通过；构建产物可启动到“无窗口”模式（需用户批准 GUI 启动）。
+  - 覆盖率：CoreKit ≥ 80%，Provider 契约 ≥ 90%。
+  - 性能报告分别列出 `hotkey_to_panel_visible`、`selection_acquisition`、`provider_first_token`、`provider_completion`、`ocr_total`，至少 5 次采样；不得只报目标值。
+- 依赖：P0-001–P0-012。
+
+### P0-014 P0 验收
+
+- 目标：按 [TEST_PLAN.md](TEST_PLAN.md) 执行自动验收；整理人工 GUI 清单。
+- 验收：
+  - 四条主链路（划词、输入、截图翻译、截图 OCR）在 Mock/本地模型下达到 `ENGINEERING VERIFIED`；不得据此声称 `USER GUI VERIFIED`。
+  - 历史默认关闭时，数据库不出现原文/译文记录。
+  - 无崩溃、无密钥泄漏、单服务失败可恢复。
+  - 人工清单待用户逐项批准，未批准项全部标 `NOT RUN`，不得标记通过。
+
+## 2. P0 之后
+
+- P1：历史、收藏、二维码、ECDICT 词典、系统/云 TTS、传统翻译 API、Anthropic/Gemini 原生适配、服务管理 UI、配置导入导出。
+- P2：原图翻译、连续 OCR 完整版、JavaScriptCore 插件、AppleScript/Shortcuts/Raycast/PopClip。
+- P3：性能、稳定性、安装包、签名/公证、自动更新、完整可访问性。
+
+## 3. 停止条件
+
+出现以下任一情况，暂停并向用户报告：
+
+- 需要自动申请权限、模拟键鼠或修改系统快捷键。
+- 需要读取/输出用户凭证。
+- 需要调用可能产生费用的真实 API 而未获确认。
+- 需要安装 Xcode、开发者证书或第三方依赖。
+- 关键 API 与探针结论不一致，且无法用无头方式解释。
