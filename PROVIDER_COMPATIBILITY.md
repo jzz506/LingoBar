@@ -119,7 +119,7 @@
 | 首次启动默认 | 已实现 | 仅 Mock 启用；本地 preset 关闭且无 model；远程付费不创建/不调用 |
 | Keychain 凭证注入 | 已实现（测试隔离） | `provider:<id>:apiKey`；生产 service 未被测试触碰 |
 | 真实 API `V` | **NOT RUN** | 未读取真实 Key、未发送真实网络请求；需单独批准 |
-| Apple Translation | 未实现 | P0-008 可选；不阻塞 P0-014 |
+| Apple Translation | `C/D/M`（P0-008） | macOS 15+ 可用性检查；26+ 系统 session；不自动下载；真实翻译 `V=NOT RUN` |
 
 ## 5. 推荐接入顺序
 

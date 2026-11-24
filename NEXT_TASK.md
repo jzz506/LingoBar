@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-007 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-007` 已完成并通过无头验收；`P0-008`（Apple Translation 适配器）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-008 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-008` 已完成并通过无头验收；`P0-009`（截图与选区）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -148,13 +148,16 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-008 Apple Translation 适配器
 
+**状态：完成（2026-11-24）**。分支 `feature/p0-008-apple-translation`；提交 `feat: add Apple Translation adapter`。
+
 - 目标：macOS 15+ 使用 `Translation` 框架；语言可用性检查；不支持时隐藏/禁用并解释。**可选，不阻塞 P0-014。**
-- 产物：`Providers/AppleTranslationProvider.swift`。
+- 产物：`Sources/TranslationKit/Providers/AppleTranslationProvider.swift`。
 - 验收：
-  - `@available` 分支编译；不可用语言返回 typed error。
-  - 不在无语言包环境调用下载。
+  - [x] `@available` 分支编译；不可用/未安装语言返回 typed `.unsupported`，不下载。
+  - [x] 注入 factory 的单元测试覆盖 installed/supported/unsupported/缺 source/空输出/取消/流式/错误 kind。
+  - [x] 187 个 Swift Testing 全部通过；未调用真实系统翻译。
+- 未实现：macOS 15–25 的 `.translationTask` 宿主桥接（当前只提供可注入工厂）；真实语言包下载与 GUI 状态。
 - 依赖：P0-006。
-- 备注：`TranslationSession(installedSource:target:)` 需 macOS 26；15–25 用 `.translationTask` 桥接。
 
 ### P0-009 截图与选区
 

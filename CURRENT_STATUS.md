@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-007 / 2026-11-24
+版本：Phase 0.1 / P0-008 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排均已实现并通过无头验收。P0-008 Apple Translation、OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器均已实现并通过无头验收。OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -145,6 +145,18 @@
 - 构建：`swift build` 通过；未启动 App、未发送真实网络请求、未读取生产 Keychain。
 - 未实现：流式结果聚合到 UI、Provider 管理、重试策略、真实 Provider 验证。
 
+### 1.13 P0-008 Apple Translation 适配器（2026-11-24）
+
+- 分支：`feature/p0-008-apple-translation`；基于 P0-007 HEAD `26242e1`；提交信息：`feat: add Apple Translation adapter`。
+- 新增 `Sources/TranslationKit/Providers/AppleTranslationProvider.swift`：`AppleTranslationProvider`（`@available(macOS 15.0, *)`）、`AppleLanguageAvailabilityChecking`、`AppleTranslationSessionFactory`、`AppleTranslationSession`。
+- 可用性三态：`installed`（可翻译）、`supported`（语言对支持但语言包未安装）、`unsupported`。`supported` 与 `unsupported` 都返回 typed `.unsupported`，**绝不自动下载语言包**；文案提示用户到系统设置安装。
+- 系统实现：`SystemAppleLanguageAvailability` 使用 `LanguageAvailability.status(from:to:)`（macOS 15+）；`SystemAppleTranslationSessionFactory` 使用 `TranslationSession(installedSource:target:)`（macOS 26+）；15–25 的生产 headless session 需由宿主用 SwiftUI `.translationTask` 注入，当前未实现，因此 15–25 只提供可用性检查与可注入工厂。
+- 请求边界：必须显式提供 source language，否则 `.invalidConfiguration`；空译文 `.emptyResponse`；取消映射 `.cancelled`；其他系统错误映射为不含原文/译文的 `.unsupported`。
+- 流式：协议要求的 `stream` 通过一次 `translate` 产生单个 `.completed` 事件；不伪造增量。
+- 测试：**187 tests passed，0 failures**（CoreKit 113 + TranslationKit 74）；新增 8 个 Apple 测试：installed 成功、supported 不创建 session/不下载、unsupported、缺 source、空输出、取消、单 completed 流、错误 kind。
+- 构建：`swift build` 通过；未调用真实系统翻译、未下载语言包、未读取真实 Key、未启动 GUI。
+- 未验证：真实 Apple Translation 译文质量、语言包下载流程、macOS 15–25 `.translationTask` 宿主桥接、GUI 中的禁用/隐藏状态。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -183,7 +195,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-007 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-008`（Apple Translation 适配器），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-008 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-009`（截图与选区），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 
