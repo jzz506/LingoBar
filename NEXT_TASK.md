@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 是下一项候选任务，**尚未获得编码授权**。
+状态：Phase 0.1 文档修订完成；`P0-001` 已完成并通过无头验收；`P0-002` 是下一项候选任务，**尚未获得授权**。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -32,12 +32,18 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-001 建立可构建骨架
 
+**状态：完成（2026-11-24）**。实现于分支 `feature/p0-001-app-skeleton`。
+
 - 目标：SwiftPM 包 + 最小 AppKit/SwiftUI 应用 + 手工 `.app` 打包脚本。
 - 产物：`Package.swift`、`Sources/LingoBarApp/main.swift`、`Sources/CoreKit/`、`scripts/build-app.sh`、`Resources/Info.plist`。
 - 验收：
-  - `swift build` 成功。
-  - `scripts/build-app.sh` 产出 `build/LingoBar.app`，`file` 显示 arm64 Mach-O。
-  - 不启动 GUI。
+  - [x] `swift build` 成功。
+  - [x] `swift test` 成功（Swift Testing，1 test passed）。
+  - [x] `scripts/build-app.sh` 产出 `build/LingoBar.app`，`file` 显示 arm64 Mach-O。
+  - [x] `.app` 的 `Info.plist` 通过 `plutil -lint`。
+  - [x] `codesign --verify --deep --strict` 通过（ad-hoc）。
+  - [x] 不启动 GUI。
+- 完成备注：临时 Bundle ID 为 `com.lingobar.LingoBar`，分发前必须确认；CLT 下 `swift test` 需额外 `-load-plugin-library .../TestingMacros.dylib`，完整命令见 README。
 - 依赖：无。
 - 备注：CLT-only；不要引入 SwiftData/XCTest。
 

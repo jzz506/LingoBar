@@ -17,6 +17,7 @@ DerivedData/
 *.xcuserstate
 
 # Generated application artifacts
+build/
 *.app
 *.dmg
 *.pkg

@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / 2026-11-24
+版本：Phase 0.1 / P0-001 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0 范围收敛为四条核心旅程与基础设施；尚未开始 P0 编码，P0-001 等待用户单独授权。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架已实现并通过无头验收；P0-002 尚未授权，翻译/OCR/存储/Keychain/快捷键/GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -56,6 +56,17 @@
 - **插件**：明确 XPC ≠ OS 沙盒；Entitlements/API 白名单/Keychain/文件/网络/资源限制/负向测试未验证前，R-12 保持 Open。
 - **验证边界**：区分 `ENGINEERING VERIFIED` 与 `USER GUI VERIFIED`；未批准的 GUI 测试标 `NOT RUN`。
 
+### 1.6 P0-001 可构建骨架（2026-11-24）
+
+- 分支：`feature/p0-001-app-skeleton`；提交信息：`feat: add buildable macOS app skeleton`。
+- 目标图：`LingoBarApp → CoreKit`；`CoreKitTests → CoreKit`；无外部依赖、无 XCTest、无 SwiftData。
+- `swift build --scratch-path .build`：通过。
+- `swift test`（CLT Swift Testing）：1 个测试通过；`-F` 之外还需 `-load-plugin-library .../TestingMacros.dylib`，命令见 README。
+- `bash scripts/build-app.sh`：产出 `build/LingoBar.app`；`plutil -lint` 通过；`file` 为 `Mach-O 64-bit executable arm64`；`lipo -archs` 为 `arm64`；ad-hoc 签名 `codesign --verify --deep --strict` 通过。
+- 脚本从 `/tmp` 调用仍能定位项目根并重建，验证了 cwd 独立性；未启动 App。
+- 临时 Bundle ID：`com.lingobar.LingoBar`，分发前必须确认。
+- 未实现：翻译、OCR、SQLite、Keychain、日志框架、全局快捷键、权限请求、真实 Provider。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -92,7 +103,7 @@
 
 ## 5. 下一步
 
-Phase 0.1 文档修订完成，等待用户单独批准 `P0-001`。批准后先搭建可构建、可测试、无 GUI 的骨架；本次修订授权不包含编码授权。
+P0-001 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-002`（核心模型、配置、SQLite、Keychain、日志），但**尚未获得授权**；不启动 P0-002，不启动 GUI，不调用真实 API。
 
 ## 6. 完成度自评
 
@@ -128,3 +139,18 @@ Phase 0.1 文档修订完成，等待用户单独批准 `P0-001`。批准后先�
 - P0 任务：P0-001–P0-014，共 14 项，含依赖与验收标准。
 - 内部 Markdown 链接检查：0 个断链。
 - 本阶段未启动 GUI、未模拟键鼠、未修改系统快捷键、未自动申请权限、未调用付费 API。
+
+## 8. P0-001 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| `Package.swift` 目标图 | `LingoBarApp → CoreKit`；`CoreKitTests → CoreKit` |
+| `swift build` | 通过（Swift 6 语言模式） |
+| `swift test` | 1 test passed；Swift Testing 2084 |
+| `.app` 组装 | `build/LingoBar.app` 存在 |
+| `Info.plist` | `plutil -lint` 通过；LSUIElement=true；minOS 14.0 |
+| 可执行文件 | `Mach-O 64-bit executable arm64`；`lipo -archs` = arm64 |
+| 签名 | ad-hoc；`codesign --verify --deep --strict` 通过 |
+| 脚本 cwd 独立性 | 从 `/tmp` 调用成功 |
+| 启动 App | 未执行 |
+| 真实 API / GUI / 权限 / Keychain | 未执行 |

@@ -4,7 +4,7 @@
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1（Specification Hardening）文档修订完成，等待 P0-001 单独授权**。尚未开始 P0 编码。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架已实现并通过无头验收**。P0-002 尚未授权，翻译、OCR、存储、Keychain、快捷键与 GUI 功能均未实现。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,7 +20,19 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 只做跨文档一致性修订，不进行编码。十份交付文档：
+Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架：
+
+```text
+Package.swift
+Sources/CoreKit/LingoBarCore.swift          # 仅稳定元数据
+Sources/LingoBarApp/main.swift             # SwiftUI + AppKit 生命周期占位界面
+Tests/CoreKitTests/CoreKitSmokeTests.swift # Swift Testing 冒烟测试
+Resources/Info.plist                       # LSUIElement / macOS 14.0
+scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-hoc 签名
+build/                                     # 生成物，Git 忽略
+```
+
+P0-001 不含翻译、OCR、SQLite、Keychain、日志框架、全局快捷键、权限请求或真实 Provider 调用。十份阶段文档：
 
 | 文档 | 内容 |
 |---|---|
@@ -44,10 +56,27 @@ Phase 0.1 只做跨文档一致性修订，不进行编码。十份交付文档�
 | 开发工具 | 仅 Command Line Tools；`xcodebuild` 不可用，无 Xcode.app |
 | SDK | `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`，27.0 |
 | 代码签名 | `security find-identity -v -p codesigning` 返回 0 valid identities |
-| 构建 | `swift build` 可用；`swift test` 需 Swift Testing（XCTest 不在 CLT 中）；SwiftUI 可执行文件可用 `swiftc` 直接编译 |
-| 已知限制 | SwiftData 宏插件缺失；XCTest/UI 测试/公证需要 Xcode 或 Developer ID |
+| 构建 | `swift build` 通过；`swift test` 需 Swift Testing（XCTest 不在 CLT 中）；SwiftUI 可执行文件可用 `swiftc` 直接编译 |
+| 已知限制 | SwiftData 宏插件缺失；XCTest/UI 测试/公证需要 Xcode 或 Developer ID；CLT 的 `TestingMacros` 需显式加载 |
+| 临时 Bundle ID | `com.lingobar.LingoBar`（分发前必须确认） |
 
-详细证据与命令见 [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) 第 13 节与 [TEST_PLAN.md](TEST_PLAN.md)。
+本机可复现命令：
+
+```bash
+swift build --scratch-path .build
+
+CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache" \
+xcrun swift test \
+  --cache-path "$PWD/.build/swiftpm-cache" \
+  --scratch-path "$PWD/.build" \
+  -Xswiftc -F -Xswiftc /Library/Developer/CommandLineTools/Library/Developer/Frameworks \
+  -Xswiftc -load-plugin-library \
+  -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib
+
+bash scripts/build-app.sh
+```
+
+仅使用 `-F` 时测试编译仍会报 `TestingMacros.TestDeclarationMacro ... plugin for module 'TestingMacros' not found`；上面的 `-load-plugin-library` 是本机 CLT 环境所需的补充。详细证据见 [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) 第 13 节与 [TEST_PLAN.md](TEST_PLAN.md)。
 
 ## 4. 设计原则
 
@@ -70,4 +99,4 @@ Phase 0.1 只做跨文档一致性修订，不进行编码。十份交付文档�
 
 ## 6. 下一步
 
-等待用户评审 Phase 0.1 文档并**单独批准 P0-001**。批准前不开始编码；批准后从 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-001` 开始，不跳过验收标准。
+P0-001 已完成。下一步是 [NEXT_TASK.md](NEXT_TASK.md) 中的 `P0-002`（核心模型、配置、SQLite、Keychain、日志），但**尚未获得授权**；不启动 P0-002，不启动 GUI，不调用真实 API。
