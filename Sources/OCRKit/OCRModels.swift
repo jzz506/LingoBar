@@ -182,3 +182,44 @@ public extension OCRRecognizing {
         try await recognize(image: image, orientation: .up)
     }
 }
+
+/// Shared, explicit text joining used for visual lines and paragraphs.
+/// It only decides whether a space is needed; it never edits characters.
+enum OCRTextJoiner {
+    static func join(_ fragments: [String], joinHyphenatedLines: Bool = false) -> String {
+        guard var result = fragments.first else { return "" }
+        for next in fragments.dropFirst() {
+            if result.hasSuffix(" ") || next.hasPrefix(" ") {
+                result += next
+            } else if joinHyphenatedLines, result.hasSuffix("-"), !result.hasSuffix(" -") {
+                result.removeLast()
+                result += next
+            } else if lastCharacterIsCJK(result) || firstCharacterIsCJK(next) {
+                result += next
+            } else {
+                result += " " + next
+            }
+        }
+        return result
+    }
+
+    private static func lastCharacterIsCJK(_ text: String) -> Bool {
+        guard let scalar = text.unicodeScalars.last else { return false }
+        return isCJK(scalar)
+    }
+
+    private static func firstCharacterIsCJK(_ text: String) -> Bool {
+        guard let scalar = text.unicodeScalars.first else { return false }
+        return isCJK(scalar)
+    }
+
+    private static func isCJK(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF,
+             0xAC00...0xD7AF, 0xF900...0xFAFF:
+            return true
+        default:
+            return false
+        }
+    }
+}

@@ -54,7 +54,7 @@ scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-h
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-006 至 P0-010 仍不包含 OCR 结果窗口、设置界面、权限请求或历史/收藏 UI。`TranslationView` 只渲染注入的 `TranslationPanelContent`；没有 Provider 时复制/重试回调为空，按钮禁用，不伪造结果。`FloatingPanelController` 是懒创建的单实例；App 启动不创建、不显示面板。`AppKitPanelDismissEventSource` 已编译但从未安装；`FloatingPanel` 的键盘等价键只在面板成为 key window 时生效，不是 Carbon 全局热键。Provider 层只通过注入的 `HTTPTransport` 访问网络；所有契约测试使用 stub/URLProtocol，未发出真实请求。当前测试总计 **223 个**（P0-001 至 P0-010），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机、AX 错误映射/焦点变化、剪贴板多 item/多类型快照与并发保护、回退默认关闭/超时/恢复边界、面板位置/钉住/关闭/键盘映射/字号边界/离屏布局、Provider 端点校验/SSE/HTTP 错误/重定向/凭证脱敏、本地连接失败与并行编排的部分成功/超时隔离/取消、屏幕坐标/负坐标/Retina/裁剪、选区取消与单击拒绝、窗口层/可见性/面积选择、OCR 段落/中英混排/旋转/低对比度/空图/质量指标。十份阶段文档：
+P0-006 至 P0-010 仍不包含 OCR 结果窗口、设置界面、权限请求或历史/收藏 UI。`TranslationView` 只渲染注入的 `TranslationPanelContent`；没有 Provider 时复制/重试回调为空，按钮禁用，不伪造结果。`FloatingPanelController` 是懒创建的单实例；App 启动不创建、不显示面板。`AppKitPanelDismissEventSource` 已编译但从未安装；`FloatingPanel` 的键盘等价键只在面板成为 key window 时生效，不是 Carbon 全局热键。Provider 层只通过注入的 `HTTPTransport` 访问网络；所有契约测试使用 stub/URLProtocol，未发出真实请求。当前测试总计 **224 个**（P0-001 至 P0-010），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机、AX 错误映射/焦点变化、剪贴板多 item/多类型快照与并发保护、回退默认关闭/超时/恢复边界、面板位置/钉住/关闭/键盘映射/字号边界/离屏布局、Provider 端点校验/SSE/HTTP 错误/重定向/凭证脱敏、本地连接失败与并行编排的部分成功/超时隔离/取消、屏幕坐标/负坐标/Retina/裁剪、选区取消与单击拒绝、窗口层/可见性/面积选择、OCR 段落/中英混排/旋转/低对比度/空图/质量指标。十份阶段文档：
 
 | 文档 | 内容 |
 |---|---|

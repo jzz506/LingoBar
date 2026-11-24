@@ -143,4 +143,16 @@ struct ParagraphBuilderTests {
         #expect(abs(paragraphs[0].boundingBox.y - box.y) < 1e-9)
         #expect(abs(paragraphs[0].boundingBox.height - box.height) < 1e-9)
     }
+
+    @Test("CJK fragments on one line join without spaces")
+    func cjkFragments() {
+        let builder = ParagraphBuilder()
+        let lines = builder.lines(from: [
+            region("这是", x: 0.1, width: 0.1),
+            region("测试", x: 0.21, width: 0.1)
+        ])
+
+        #expect(lines.count == 1)
+        #expect(lines[0].text == "这是测试")
+    }
 }

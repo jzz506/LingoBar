@@ -176,13 +176,13 @@
 - 新增 `Sources/OCRKit/VisionOCRProvider.swift`：`VNRecognizeTextRequest`；`recognitionLevel`、语言校正、自动语言检测、语言列表；Vision bottom-left → OCRKit top-left 转换集中在 `VisionOCRMapping`；空图返回空结果；失败抛 typed `recognitionFailed`，不包含识别文本。
 - 新增 `Sources/OCRKit/ParagraphBuilder.swift`：原始 region 按 top-left 阅读顺序排序；垂直重叠 > 50% 归同一行、行内按 x 排序；段落合并要求水平重叠 > 30%、top-to-top 行距 < 1.8×中位行高、字高差 < 40%；拉丁加空格、CJK 不加；默认保留行尾连字符（不删除字符）；空文本忽略；低置信度保留并标记。
 - 新增 `Sources/OCRKit/OCRQualityMetrics.swift`：CER、WER、关键 token 命中率、阅读顺序 LCS、bbox IoU、归一化中心误差、`OCRQualityReport`。
-- 测试：新增 22 个（总计 **223**：CoreKit 127 + OCRKit 22 + TranslationKit 74）；包含合成 fixture：中英混排、空图、低对比度、旋转 90°、科研样本。
+- 测试：新增 23 个（总计 **224**：CoreKit 127 + OCRKit 23 + TranslationKit 74）；包含合成 fixture：中英混排、空图、低对比度、旋转 90°、科研样本。
 - 中英混排结果：3 段、顺序正确，包含 `LingoBar`、`离线`、`quick`；bbox 全部在 [0,1]。
 - **合成科研 fixture（1400×700，非真实论文）**：CER **0.1034**、WER **0.3571**、关键 token **0.75**、几何阅读顺序 **1.0**、bbox 平均 IoU **0.8329**、归一化中心误差 **0.00384**、低置信度 0。
   - 原始识别：`NiTi B2 B19' Ti89.5Cr3Sn7.5` / `20 K 300 °C MPa J•kg 1 • K1` / `Figure 1. Stress-strain response`。
   - 失败：`B19′`→`B19'`；`J·kg⁻¹·K⁻¹` 的上下标与间隔号被破坏为 `J•kg 1 • K1`；未自动修正。
   - 文本行 LCS 仅 0.333，是因为两行存在字符错误；几何顺序（按 bbox 匹配）为 1.0。报告同时记录两者，不把字符错误误报为阅读顺序错误。
-- 构建：`swift build` 通过；`swift test` 223 passed；`bash scripts/build-app.sh` 产出 **928K** `.app`（OCRKit 尚未被 App UI 链接）；arm64、Info.plist lint、ad-hoc codesign 通过。
+- 构建：`swift build` 通过；`swift test` 224 passed；`bash scripts/build-app.sh` 产出 **928K** `.app`（OCRKit 尚未被 App UI 链接）；arm64、Info.plist lint、ad-hoc codesign 通过。
 - **未验证**：真实论文截图、真实低质量扫描、手写/竖排/多列/表格、复杂公式语义、真机 GUI；OCRKit 未接入 App。以上为 `USER GUI VERIFIED — NOT RUN`。
 - 安全：未申请屏幕录制/辅助功能权限、未捕获真实屏幕、未读取外部文件、未调用网络/API。
 

@@ -11,7 +11,7 @@ public struct OCRLine: Sendable, Equatable {
     }
 
     public var text: String {
-        regions.map(\.text).joined(separator: " ")
+        OCRTextJoiner.join(regions.map(\.text))
     }
 
     public var isLowConfidence: Bool {
@@ -147,22 +147,10 @@ public struct ParagraphBuilder: Sendable {
     }
 
     private func join(_ lines: [String]) -> String {
-        guard var result = lines.first else { return "" }
-        for next in lines.dropFirst() {
-            if result.hasSuffix(" ") || next.hasPrefix(" ") {
-                result += next
-            } else if configuration.joinHyphenatedLines,
-                      result.hasSuffix("-"),
-                      !result.hasSuffix(" -") {
-                result.removeLast()
-                result += next
-            } else if lastCharacterIsCJK(result) || firstCharacterIsCJK(next) {
-                result += next
-            } else {
-                result += " " + next
-            }
-        }
-        return result
+        OCRTextJoiner.join(
+            lines,
+            joinHyphenatedLines: configuration.joinHyphenatedLines
+        )
     }
 
     private func readingOrder(_ lhs: OCRRegion, _ rhs: OCRRegion) -> Bool {
@@ -206,28 +194,5 @@ public struct ParagraphBuilder: Sendable {
             return (sorted[middle - 1] + sorted[middle]) / 2
         }
         return sorted[middle]
-    }
-
-    private func lastCharacterIsCJK(_ text: String) -> Bool {
-        guard let scalar = text.unicodeScalars.last else { return false }
-        return isCJK(scalar)
-    }
-
-    private func firstCharacterIsCJK(_ text: String) -> Bool {
-        guard let scalar = text.unicodeScalars.first else { return false }
-        return isCJK(scalar)
-    }
-
-    private func isCJK(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.value {
-        case 0x3040...0x30FF,   // Hiragana + Katakana
-             0x3400...0x4DBF,   // CJK Extension A
-             0x4E00...0x9FFF,   // CJK Unified Ideographs
-             0xAC00...0xD7AF,   // Hangul syllables
-             0xF900...0xFAFF:   // CJK compatibility ideographs
-            return true
-        default:
-            return false
-        }
     }
 }
