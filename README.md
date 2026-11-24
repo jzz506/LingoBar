@@ -4,7 +4,7 @@
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架、P0-002 核心基础设施、P0-003 全局快捷键基础设施均已实现并通过无头验收**。P0-004 尚未授权，翻译、OCR、Provider 网络请求与 GUI 功能均未实现；真实全局快捷键从未注册。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架、P0-002 核心基础设施、P0-003 全局快捷键基础设施、P0-004 跨应用取词与剪贴板快照均已实现并通过无头验收**。P0-005 尚未授权，翻译、OCR、Provider 网络请求与 GUI 功能均未实现；真实全局快捷键、真实 AX 取词、真实剪贴板回退与 CGEvent 复制从未执行。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,7 +20,7 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架；P0-002 在同一目标内加入了核心模型、SQLite 迁移、Keychain 封装与脱敏日志；P0-003 加入快捷键模型、注册管理与录制状态机：
+Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架；P0-002 在同一目标内加入了核心模型、SQLite 迁移、Keychain 封装与脱敏日志；P0-003 加入快捷键模型、注册管理与录制状态机；P0-004 加入 AX 取词读取器、默认关闭的剪贴板回退与完整剪贴板快照：
 
 ```text
 Package.swift
@@ -31,14 +31,17 @@ Sources/CoreKit/Security/KeychainStore.swift
 Sources/CoreKit/Diagnostics/Log.swift
 Sources/CoreKit/Hotkey/HotkeyManager.swift # KeyCombo、HotkeyManager、Carbon registrar
 Sources/CoreKit/Hotkey/ShortcutRecorder.swift
+Sources/CoreKit/Capture/SelectionReader.swift    # AX 优先取词、焦点校验、范围+值回退
+Sources/CoreKit/Capture/PasteboardSnapshot.swift # 全 item/type 快照、changeCount 并发检测
+Sources/CoreKit/Capture/ClipboardFallback.swift  # 默认关闭的显式回退生命周期
 Sources/LingoBarApp/main.swift             # SwiftUI + AppKit 生命周期占位界面
-Tests/CoreKitTests/                        # Swift Testing：模型、迁移、Keychain、脱敏、快捷键
+Tests/CoreKitTests/                        # Swift Testing：模型、迁移、Keychain、脱敏、快捷键、取词
 Resources/Info.plist                       # LSUIElement / macOS 14.0
 scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-hoc 签名
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-003 仍不包含翻译、OCR、Provider 网络请求、权限请求、设置界面或历史/收藏 UI。`KeyCombo` 只定义并校验默认快捷键，`HotkeyManager` 只通过注入的 `HotkeyRegistrar` 工作，`CarbonHotkeyRegistrar` 与 `AppKitShortcutEventSource` 虽已编译，但本轮从未构造、安装或调用；App 启动不会注册任何快捷键。数据库不会被 App 启动自动创建；历史默认关闭，且没有任何自动写入原文/译文的代码路径。当前测试总计 **53 个**（P0-001 冒烟 + P0-002 基础设施 + P0-003 快捷键），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机。十份阶段文档：
+P0-004 仍不包含翻译、OCR、Provider 网络请求、权限请求、设置界面或历史/收藏 UI。`SelectionReader` 只通过注入的 `AccessibilitySelecting` 调用 AX，生产 adapter 使用 `AXIsProcessTrustedWithOptions(prompt:false)`，不会请求权限；`ClipboardFallback` 默认 `.disabled`，只有显式启用策略才会调用注入的复制命令，生产 `CGEventCopyCommandSender` 虽已编译但从未调用。`CarbonHotkeyRegistrar` 与 `AppKitShortcutEventSource` 同样从未构造、安装或调用；App 启动不会注册任何快捷键。数据库不会被 App 启动自动创建；历史默认关闭，且没有任何自动写入原文/译文的代码路径。当前测试总计 **85 个**（P0-001 冒烟 + P0-002 基础设施 + P0-003 快捷键 + P0-004 取词/快照/回退），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机、AX 错误映射/焦点变化、剪贴板多 item/多类型快照与并发保护、回退默认关闭/超时/恢复边界。十份阶段文档：
 
 | 文档 | 内容 |
 |---|---|
@@ -105,4 +108,4 @@ bash scripts/build-app.sh
 
 ## 6. 下一步
 
-P0-001、P0-002 与 P0-003 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 中的 `P0-004`（跨应用取词），但**尚未获得授权**；不启动 P0-004，不启动 GUI，不注册真实全局快捷键，不捕获真实键盘事件，不调用真实 API。
+P0-001、P0-002、P0-003 与 P0-004 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 中的 `P0-005`，但**尚未获得授权**；不启动 P0-005，不启动 GUI，不注册真实全局快捷键，不捕获真实键盘事件，不执行真实 AX 取词或剪贴板回退，不调用真实 API。

@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-003 / 2026-11-24
+版本：Phase 0.1 / P0-004 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机均已实现并通过无头验收；P0-004 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退均已实现并通过无头验收；P0-005 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册、真实 AX 取词、真实剪贴板回退与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -92,6 +92,18 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 596K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
 - 未实现：真实全局快捷键注册、SettingsView/录制 UI、快捷键持久化、BobHelper、P0-004 取词。
 
+### 1.9 P0-004 跨应用取词与剪贴板快照（2026-11-24）
+
+- 分支：`feature/p0-004-selection-capture`；基于 P0-003 HEAD `c9f1abb`；提交信息：`feat: add safe cross-app selection capture`。
+- `SelectionReader`：AX 优先；先记录 frontmost PID，再用 `AXIsProcessTrustedWithOptions(prompt:false)` 检查信任；读取 focused element 的 `kAXSelectedTextAttribute`，不可用时用 `kAXSelectedTextRangeAttribute` + `kAXValueAttribute`，按 UTF-16 `NSRange` 校验并截取；前后各检查一次 frontmost PID；保留 Unicode 与换行，仅以空白字符判断 noSelection。
+- `AccessibilitySelecting` 为可注入协议；生产 `SystemAccessibilityClient` 使用 `AXUIElementCreateSystemWide`、`AXUIElementCopyAttributeValue`、`AXUIElementSetMessagingTimeout(0.1)`；不弹权限框、不访问剪贴板。AX 错误映射：`kAXErrorAPIDisabled` → permissionDenied，`kAXErrorCannotComplete` → timeout，缺失/不支持属性继续 range+value，invalid element 重新检查焦点后才决定 noSelection。
+- `PasteboardSnapshot`：遍历全部 `NSPasteboardItems` 与每个 item 的全部可用 type，逐项 `Data` 保存；保持 item/type 顺序；记录 `changeCount` 并在读取后复核；任何 item/type 读取返回 nil 即 abort，不 clear、不发复制；覆盖 text、RTF、HTML、PNG、file URL、多 item 与空剪贴板。
+- `PasteboardSnapshotter.restore`：只在 `changeCount` 等于复制后观测值时恢复；构建全部 NSPasteboardItem 成功后才 `clearContents` + `writeObjects`；用户新复制不被旧快照覆盖；不宣称原子事务。
+- `ClipboardFallback`：默认 `.disabled`；显式启用后依次检查 AX 信任、secure input、frontmost PID、快照、焦点与 changeCount，再调用注入的复制命令；150ms 超时/10ms 轮询；读取文本后复核焦点与剪贴板所有权，仅在仍属于本次复制时恢复；读取不到文本（可能是非文本的新写入）时不恢复，避免覆盖用户新内容；超时、读失败、空白文本、焦点变化、并发新复制、复制失败均有 typed error。`CGEventCopyCommandSender` 已编译但从未调用。
+- 测试：**85 tests passed，0 failures**（53 个回归 + 32 个新增）；覆盖 AX 成功/range+value/空/无权限/超时/焦点变化/无效 element、多 item 多类型字节级快照、变更检测、abort、恢复顺序、并发不覆盖、回退默认关闭/secure input/成功/超时/读失败/空白/复制失败/部分复制清理，以及非文本新写入不被恢复覆盖。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 696K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
+- 未实现/未验证：真实 AX 取词、真实 NSPasteboard 快照与恢复、真实 CGEvent 复制、GUI 验收；惰性/私有/超大类型仍可能快照失败；恢复与外部写入之间仍有不可消除的竞态。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -106,7 +118,7 @@
 | GUI 验收 | 未执行 | 按测试要求，需用户逐项批准；`USER GUI VERIFIED` 全部 `NOT RUN` |
 | P0 Provider 真实 API | 未验证 | P0 只承诺 C/D/M；真实 Key 的 `V` 需用户单独授权 |
 | 历史/收藏默认行为 | 已决策 | P0 只建 schema，默认不写原文/译文；用户主动开启后才保存 |
-| 剪贴板回退 | 已决策，未实现 | 默认关闭；开启后按 7.3 安全算法；不承诺字节级恢复 |
+| 剪贴板回退 | P0-004 已实现，真实环境未验 | 默认关闭；开启后按 7.3 安全算法；Mock 覆盖快照/恢复/并发；真实惰性/私有类型与 GUI 未验，不承诺字节级恢复 |
 | 插件隔离 | 设计边界已明确 | XPC 不是 OS 沙盒；R-12 保持 Open，P2 才实现 |
 
 ## 3. 环境事实
@@ -128,7 +140,7 @@
 
 ## 5. 下一步
 
-P0-001、P0-002 与 P0-003 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-004`（跨应用取词），但**尚未获得授权**；不启动 P0-004，不启动 GUI，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor。
+P0-001、P0-002、P0-003 与 P0-004 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-005`，但**尚未获得授权**；不启动 P0-005，不启动 GUI，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor，不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 
@@ -209,3 +221,19 @@ P0-001、P0-002 与 P0-003 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TA
 | 构建 | `swift build` 通过；`.app` 596K；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / GUI / 真实键盘 / 真实快捷键 / 权限 | 未执行 |
 | 提交 | `feat: add global hotkey and shortcut recording infrastructure` |
+
+
+## 11. P0-004 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-004-selection-capture` |
+| SelectionReader | AX 优先；selectedText→range+value；PID 前后校验；Unicode/换行保留；空白拒绝 |
+| AX adapter | 信任检查 prompt=false；0.1s messaging timeout；typed error 映射 |
+| PasteboardSnapshot | 全部 item/type；Data 字节一致；顺序保留；changeCount 前后复核；失败 abort |
+| Restoration | 构建全部 item 后才 clear/write；expected changeCount 保护；不覆盖用户新复制 |
+| ClipboardFallback | 默认关闭；secure input；150ms/10ms；成功/超时/读失败/焦点/并发/复制失败 typed error |
+| 测试 | 85 tests passed，0 failures |
+| 构建 | `swift build` 通过；`.app` 696K；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / GUI / 真实 AX / 真实剪贴板 / 真实 CGEvent / 权限 | 未执行 |
+| 提交 | `feat: add safe cross-app selection capture` |

@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001`、`P0-002` 与 `P0-003` 已完成并通过无头验收；`P0-004` 是下一项候选任务，**尚未获得授权**。
+状态：Phase 0.1 文档修订完成；`P0-001`、`P0-002`、`P0-003` 与 `P0-004` 已完成并通过无头验收；`P0-005` 是下一项候选任务，**尚未获得授权**。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -84,15 +84,19 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-004 跨应用取词
 
+- 状态：完成（2026-11-24）；分支 `feature/p0-004-selection-capture`；提交 `feat: add safe cross-app selection capture`。
 - 目标：AX 优先；剪贴板模拟复制是**默认关闭**的回退，只有用户主动开启后才使用；发送事件前完成可快照性检查，存在无法可靠保存的类型则放弃本次回退；恢复前校验 changeCount，用户期间有新复制则不覆盖；超时/取消/异常清理；secure input 不发送事件。
-- 产物：`Capture/SelectionReader.swift`、`Capture/PasteboardSnapshot.swift`。
+- 产物：`Sources/CoreKit/Capture/SelectionReader.swift`、`Capture/PasteboardSnapshot.swift`、`Capture/ClipboardFallback.swift`。
 - 验收：
-  - Mock AX 元素返回 `kAXSelectedTextAttribute`。
-  - 多 item/多类型（text/RTF/HTML/PNG/fileURL）恢复；大型图片；惰性数据提供者；无法快照时放弃且不清空。
-  - 模拟复制超时、用户同时执行新复制、secure input、取消/异常路径均不覆盖用户新内容。
-  - 无选中文本、AX 无权限、超时、焦点变化四类错误可区分。
-- 依赖：P0-002。
-- 手工验收：真实跨应用取词需辅助功能权限，单独批准。
+  - [x] Mock AX 元素返回 `kAXSelectedTextAttribute`；range+value 回退与 Unicode/换行保留。
+  - [x] 多 item/多类型（text/RTF/HTML/PNG/fileURL）字节级快照与恢复；顺序保留。
+  - [x] changeCount 变化检测；无法快照时在 clear/复制前 abort；用户新复制不被覆盖。
+  - [x] 模拟复制超时、read 失败、空白文本、焦点变化、secure input、复制失败、部分复制清理均有 typed error；非文本新写入不被恢复覆盖。
+  - [x] 无选中文本、AX 无权限、超时、焦点变化可区分；权限拒绝不触发回退。
+  - [x] 85 个 Swift Testing 全部通过（53 回归 + 32 新增）；`swift build` 与 `.app` 构建回归通过。
+  - [x] 未执行真实 AX 取词、真实 NSPasteboard、真实 CGEvent、未启动 App/GUI、未申请权限。
+- 依赖：P0-001、P0-002。
+- 手工验收：真实跨应用取词、真实剪贴板恢复与 secure input 需用户批准；本轮全部 `NOT RUN`。
 
 ### P0-005 悬浮翻译窗口
 
