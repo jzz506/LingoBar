@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-008 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-008` 已完成并通过无头验收；`P0-009`（截图与选区）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-009 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-009` 已完成并通过无头验收；`P0-010`（Vision OCR + 基础段落）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -161,13 +161,17 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-009 截图与选区
 
+**状态：完成（2026-11-24）**。分支 `feature/p0-009-screen-capture`；提交 `feat: add screen capture and selection infrastructure`。
+
 - 目标：ScreenCaptureKit 抓屏；多显示器选择覆盖层；窗口自动框选；Esc 取消。
-- 产物：`Capture/ScreenCaptureService.swift`、`Capture/SelectionOverlay.swift`、`Capture/WindowDetector.swift`。
+- 产物：`Sources/CoreKit/Capture/ScreenCoordinateMapper.swift`、`SelectionOverlay.swift`、`WindowDetector.swift`、`ScreenCaptureService.swift`。
 - 验收：
-  - 坐标变换单元测试（全局/本地/Retina scale/负坐标屏）。
-  - Mock `SCShareableContent` 验证窗口过滤。
-- 依赖：P0-001。
-- 手工验收：真实屏幕录制权限、跨屏选区。
+  - [x] 坐标变换单测（全局/本地/Retina/负坐标/裁剪/往返）。
+  - [x] `ShareableWindow` 过滤测试（layer/on-screen/命中/owner/面积）。
+  - [x] 选区状态机（完成/夹取/单击拒绝/Esc 取消）。
+  - [x] 201 tests passed；`.app` 928K；未请求权限/未捕获真实屏幕。
+  - [ ] 真实权限、ScreenCaptureKit、多显示器 NSPanel、鼠标/Esc、跨屏拼接：人工 GUI 验收 NOT RUN。
+- 依赖：P0-001、P0-003、P0-005。
 
 ### P0-010 Vision OCR + 基础段落
 

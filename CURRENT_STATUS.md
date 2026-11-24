@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-008 / 2026-11-24
+版本：Phase 0.1 / P0-009 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器均已实现并通过无头验收。OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施均已实现并通过无头验收。OCR、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -157,6 +157,18 @@
 - 构建：`swift build` 通过；未调用真实系统翻译、未下载语言包、未读取真实 Key、未启动 GUI。
 - 未验证：真实 Apple Translation 译文质量、语言包下载流程、macOS 15–25 `.translationTask` 宿主桥接、GUI 中的禁用/隐藏状态。
 
+### 1.14 P0-009 截图与选区基础设施（2026-11-24）
+
+- 分支：`feature/p0-009-screen-capture`；基于 P0-008 HEAD `47f9585`。
+- 新增 `Sources/CoreKit/Capture/ScreenCoordinateMapper.swift`：`ScreenDescriptor`（displayID、全局 Quartz 点 frame、像素宽高、独立 scaleX/scaleY）；点→屏查找；选区裁剪到屏；全局点→局部像素（`.integral`）；像素→全局点往返；负坐标屏、Retina 与混合缩放均支持。
+- 新增 `Sources/CoreKit/Capture/SelectionOverlay.swift`：`SelectionOverlayModel` 无头状态机（idle/selecting/completed/cancelled）；begin 必须落在某屏，update 夹取到起始屏，finish 产 `ScreenSelection`（含像素矩形），单击/零面积自动取消，`cancel`/`reset` 清理。AppKit 覆盖层本身未创建。
+- 新增 `Sources/CoreKit/Capture/WindowDetector.swift`：`ShareableWindow` 只保留 id/frame/layer/isOnScreen/title?/ownerBundleID?；策略为 `layer == 0`、on-screen、非空 frame、包含鼠标点、排除自身 bundle；同点多窗按面积升序、id 兜底；`SystemShareableContentProvider` 映射 `SCShareableContent.windows`（未调用）。
+- 新增 `Sources/CoreKit/Capture/ScreenCaptureService.swift`：`ScreenCapturing` 协议；`SystemScreenCaptureService` 先 `CGPreflightScreenCaptureAccess`，枚举 SCDisplay，配置像素宽高、隐藏光标/音频，`SCScreenshotManager.captureImage` 后按像素矩形 `CGImage.cropping`；typed `.permissionDenied/.noDisplay/.invalidSelection/.captureFailed`。
+- 测试：新增 14 个（总计 **201**：CoreKit 127 + TranslationKit 74）；覆盖 Retina、负原点、裁剪、空/屏外拒绝、像素往返、屏幕查找、选区完成/夹取/取消/单击/屏外、窗口层/可见/面积/owner 排除。
+- 构建：`swift build` 通过；`swift test` 201 passed；`bash scripts/build-app.sh` 产出 **928K** `.app`，arm64、Info.plist lint、ad-hoc codesign 通过。
+- **未执行**：真实屏幕录制权限、真实 ScreenCaptureKit 捕获、真实多显示器覆盖层 NSPanel、鼠标拖拽、Esc 事件、跨屏拼接（P1）、窗口截图（仅检测策略）。以上需人工 GUI 验收。
+- 安全：未请求屏幕录制权限、未创建覆盖层、未读取屏幕内容；`SystemShareableContentProvider`/`SystemScreenCaptureService` 仅编译。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -195,7 +207,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-008 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-009`（截图与选区），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-009 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-010`（Vision OCR + 基础段落），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
 
 ## 6. 完成度自评
 
