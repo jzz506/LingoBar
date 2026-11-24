@@ -27,12 +27,12 @@ let package = Package(
         ),
         .executableTarget(
             name: "LingoBarApp",
-            dependencies: ["CoreKit"],
+            dependencies: ["CoreKit", "OCRKit"],
             path: "Sources/LingoBarApp"
         ),
         .testTarget(
             name: "CoreKitTests",
-            dependencies: ["CoreKit", "LingoBarApp"],
+            dependencies: ["CoreKit", "LingoBarApp", "OCRKit"],
             path: "Tests/CoreKitTests"
         ),
         .testTarget(

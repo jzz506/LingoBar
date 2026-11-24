@@ -80,23 +80,34 @@ public enum TranslationPanelContent: Equatable, Sendable {
     case loading
     case results([TranslationResult])
     case error(TranslationPanelFailure)
+    /// OCR results are a distinct content kind: the panel reuses its placement,
+    /// pinning and font controls, but never treats OCR text as a translation.
+    case ocr(OCRPanelContent)
 
     public var canRetry: Bool {
         switch self {
         case .results, .error:
             return true
+        case let .ocr(content):
+            return content.failure?.isRetryable ?? true
         case .empty, .loading:
             return false
         }
     }
 
     public var copyText: String? {
-        guard case let .results(results) = self else { return nil }
-        let text = results
-            .map(\.text)
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
-        return text.isEmpty ? nil : text
+        switch self {
+        case let .results(results):
+            let text = results
+                .map(\.text)
+                .filter { !$0.isEmpty }
+                .joined(separator: "\n\n")
+            return text.isEmpty ? nil : text
+        case let .ocr(content):
+            return content.text(for: .paragraphs)
+        case .empty, .loading, .error:
+            return nil
+        }
     }
 }
 

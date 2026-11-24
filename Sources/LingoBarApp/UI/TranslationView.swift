@@ -7,7 +7,16 @@ import SwiftUI
 struct TranslationView: View {
     @ObservedObject var store: TranslationPanelStore
 
+    @ViewBuilder
     var body: some View {
+        if case let .ocr(content) = store.state.content {
+            OCRResultView(store: store, content: content)
+        } else {
+            translationPanel
+        }
+    }
+
+    private var translationPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
@@ -73,6 +82,8 @@ struct TranslationView: View {
             resultList(results)
         case let .error(failure):
             errorState(failure)
+        case .ocr:
+            EmptyView()
         }
     }
 

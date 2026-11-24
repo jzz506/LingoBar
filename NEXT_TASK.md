@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-010 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-010` 已完成并通过无头验收；`P0-011`（OCR 结果窗口与自动复制）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-011 / 2026-11-24
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-011` 已完成并通过无头验收；`P0-012`（菜单栏、设置、权限引导、日志面板）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -188,16 +188,22 @@ P0-014 P0 验收与人工 GUI 清单
   - [ ] 真实论文/扫描/手写/竖排/多列/表格/公式：人工样本验收 NOT RUN。
 - 依赖：P0-009。
 
-### P0-011 OCR 结果窗口与自动复制
+### P0-011 OCR 结果窗口与自动复制（已完成）
 
+- **状态：完成（2026-11-24）**。分支 `feature/p0-011-ocr-window`；提交 `feat: add OCR result window and auto-copy`。
 - 目标：OCR 文本展示、编辑选择、自动复制、窗口复用。二维码 P1；连续识别 P2。
-- 产物：`UI/OCRResultView.swift`、`OCR/OCRSession.swift`。
+- 产物：`Sources/LingoBarApp/UI/OCRResultView.swift`、`Sources/OCRKit/OCRSession.swift`、`Sources/LingoBarApp/OCR/OCRPanelCoordinator.swift`、`Sources/LingoBarApp/OCR/SystemOCRTextWriter.swift`、`Sources/CoreKit/UI/OCRPanelContent.swift`。
 - 验收：
-  - 自动复制开关逻辑单测；自动复制只写文本，并显式记录覆盖行为（不承诺保留原剪贴板其他类型）。
+  - [x] 自动复制开关逻辑单测；自动复制只写文本，并显式记录覆盖行为（不承诺保留原剪贴板其他类型）。
+  - [x] 原始 OCR 与后处理段落分离，UI 可切换；raw 不修正字符。
+  - [x] 中英混排、长文本、空结果、失败、取消、低置信度、剪贴板写失败。
+  - [x] Mock `OCRTextWriting`，无头测试不触碰真实 `NSPasteboard`。
+  - [x] 复用 P0-005 面板；`swift test` 243 passed；`.app` 1.2M；arm64、plist、ad-hoc codesign 通过。
+  - [ ] 真实截图/快捷键入口、真实 NSPanel、GUI 布局与真实剪贴板：`USER GUI VERIFIED — NOT RUN`。
   - 二维码、连续识别不纳入 P0 验收。
 - 依赖：P0-005、P0-010。
 
-### P0-012 菜单栏、设置、权限引导、日志面板
+### P0-012 菜单栏、设置、权限引导、日志面板（下一项，未授权）
 
 - 目标：菜单栏入口、设置窗口、权限状态检测（不自动申请）、脱敏日志导出。
 - 产物：`UI/MenuBarController.swift`、`UI/SettingsView.swift`、`Permissions/PermissionCenter.swift`、`Diagnostics/LogView.swift`。

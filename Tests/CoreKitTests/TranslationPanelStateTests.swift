@@ -68,6 +68,22 @@ func panelStateKeepsContentAndCopyText() {
 }
 
 @Test
+func panelStateExposesOCRTextWithoutTreatingItAsTranslation() {
+    let content = OCRPanelContent(
+        rawText: "Hello\n世界",
+        paragraphs: [OCRPanelParagraph(text: "Hello 世界", lineCount: 2, isLowConfidence: false)],
+        lowConfidenceCount: 0,
+        providerLabel: "Offline Vision",
+        autoCopyEnabled: true
+    )
+
+    var state = TranslationPanelState(content: .ocr(content))
+    #expect(state.content.copyText == "Hello 世界")
+    #expect(state.content.canRetry)
+    #expect(state.handle(.retry) == .retry)
+}
+
+@Test
 func panelStateHandlesCommandsWithoutAppKit() {
     var state = TranslationPanelState(content: .results([sampleResult]))
     #expect(state.handle(.togglePin) == .none)

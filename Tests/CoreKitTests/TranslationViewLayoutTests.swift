@@ -8,6 +8,23 @@ private func result(_ text: String, provider: String = "mock") -> TranslationRes
     TranslationResult(providerID: provider, text: text)
 }
 
+private func ocrContent(
+    raw: String = "Hello\n世界",
+    paragraphs: [OCRPanelParagraph] = [
+        OCRPanelParagraph(text: "Hello 世界", lineCount: 2, isLowConfidence: true)
+    ]
+) -> OCRPanelContent {
+    OCRPanelContent(
+        rawText: raw,
+        paragraphs: paragraphs,
+        lowConfidenceCount: paragraphs.filter(\.isLowConfidence).count,
+        providerLabel: "Offline Vision",
+        autoCopyEnabled: true,
+        autoCopied: true,
+        autoCopyMessage: "Copied paragraphs to the clipboard."
+    )
+}
+
 @MainActor
 private func makeHosting(
     content: TranslationPanelContent,
@@ -40,7 +57,28 @@ func panelLayoutRendersEveryContentStateWithinWidthBounds() {
         .empty,
         .loading,
         .results([result("Hello, world.")]),
-        .error(TranslationPanelFailure(summary: "Preview error", detail: "Synthetic detail", isRetryable: true))
+        .error(TranslationPanelFailure(summary: "Preview error", detail: "Synthetic detail", isRetryable: true)),
+        .ocr(ocrContent()),
+        .ocr(OCRPanelContent(
+            rawText: "",
+            paragraphs: [],
+            lowConfidenceCount: 0,
+            providerLabel: "Offline Vision",
+            autoCopyEnabled: true,
+            notice: "No text was recognized in this image."
+        )),
+        .ocr(OCRPanelContent(
+            rawText: "",
+            paragraphs: [],
+            lowConfidenceCount: 0,
+            providerLabel: "Offline Vision",
+            autoCopyEnabled: true,
+            failure: TranslationPanelFailure(
+                summary: "OCR failed",
+                detail: "Synthetic failure",
+                isRetryable: true
+            )
+        ))
     ]
 
     for content in states {
@@ -142,4 +180,44 @@ func storeRecordsUserResizeWithoutSchedulingAnotherLayoutPass() {
     store.setWidth(700)
     #expect(store.state.width == 700)
     #expect(layoutCalls == 1)
+}
+
+@Test @MainActor
+func panelLayoutRendersRawAndParagraphOCRStatesWithinBounds() {
+    for mode in OCRTextMode.allCases {
+        let store = TranslationPanelStore(state: TranslationPanelState(content: .ocr(ocrContent())))
+        store.setOCRTextMode(mode)
+        let host = NSHostingView(rootView: AnyView(TranslationView(store: store)))
+        host.frame = CGRect(x: 0, y: 0, width: 420, height: 320)
+        host.layoutSubtreeIfNeeded()
+        #expect(host.fittingSize.width >= 320)
+        #expect(host.fittingSize.width <= 900)
+        #expect(host.fittingSize.height >= 120)
+    }
+}
+
+@Test @MainActor
+func panelLayoutKeepsLongOCRTextScrollableRatherThanExpandingUnbounded() {
+    let longParagraph = Array(repeating: "这是一段很长的离线 OCR 文本。", count: 180)
+        .joined(separator: "\n")
+    let content = ocrContent(
+        raw: longParagraph,
+        paragraphs: [OCRPanelParagraph(text: longParagraph, lineCount: 180, isLowConfidence: false)]
+    )
+    let host = makeHosting(content: .ocr(content), height: 595)
+    let screen = PanelScreenGeometry(
+        frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+        visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 850)
+    )
+    let frame = PanelPositioner().position(
+        requestedSize: host.fittingSize,
+        screens: [screen],
+        mouse: nil,
+        mode: .center,
+        heightMode: .seventyPercent,
+        previousOrigin: nil
+    )
+    #expect(frame.height <= 850 * 0.70 + 0.5)
+    #expect(frame.width >= 320)
+    #expect(frame.width <= 900)
 }

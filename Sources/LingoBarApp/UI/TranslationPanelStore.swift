@@ -7,6 +7,9 @@ import Foundation
 @MainActor
 final class TranslationPanelStore: ObservableObject {
     @Published private(set) var state: TranslationPanelState
+    @Published private(set) var ocrTextMode: OCRTextMode
+    @Published private(set) var ocrAutoCopyEnabled: Bool
+    @Published private(set) var ocrCopyFeedback: String?
 
     /// All callbacks are injected. `nil` means the corresponding control is
     /// disabled rather than pretending an action succeeded.
@@ -17,12 +20,22 @@ final class TranslationPanelStore: ObservableObject {
     /// controller uses it to resize the existing panel instead of recreating it.
     var onLayoutChange: (() -> Void)?
 
-    init(state: TranslationPanelState = TranslationPanelState()) {
+    init(
+        state: TranslationPanelState = TranslationPanelState(),
+        ocrTextMode: OCRTextMode = .paragraphs,
+        ocrAutoCopyEnabled: Bool = true
+    ) {
         self.state = state
+        self.ocrTextMode = ocrTextMode
+        self.ocrAutoCopyEnabled = ocrAutoCopyEnabled
+        self.ocrCopyFeedback = nil
     }
 
     convenience init(settings: AppSettings, content: TranslationPanelContent = .empty) {
-        self.init(state: TranslationPanelState(settings: settings, content: content))
+        self.init(
+            state: TranslationPanelState(settings: settings, content: content),
+            ocrAutoCopyEnabled: settings.ocrAutoCopyEnabled
+        )
     }
 
     var canRetry: Bool {
@@ -30,7 +43,11 @@ final class TranslationPanelStore: ObservableObject {
     }
 
     var canCopy: Bool {
-        onCopy != nil && state.content.copyText != nil
+        guard onCopy != nil else { return false }
+        if case let .ocr(content) = state.content {
+            return content.text(for: ocrTextMode) != nil
+        }
+        return state.content.copyText != nil
     }
 
     var statusText: String {
@@ -48,6 +65,22 @@ final class TranslationPanelStore: ObservableObject {
             return "\(count) \(noun) • preview data, no provider connected"
         case .error:
             return "Translation failed"
+        case let .ocr(content):
+            if let failure = content.failure {
+                return failure.summary
+            }
+            if let notice = content.notice {
+                return notice
+            }
+            if let feedback = ocrCopyFeedback {
+                return feedback
+            }
+            if content.autoCopied == true, let message = content.autoCopyMessage {
+                return message
+            }
+            let count = content.paragraphs.count
+            let noun = count == 1 ? "paragraph" : "paragraphs"
+            return "\(count) \(noun) • \(content.providerLabel)"
         }
     }
 
@@ -100,8 +133,30 @@ final class TranslationPanelStore: ObservableObject {
     }
 
     func copyResults() {
-        guard let text = state.content.copyText, let onCopy else { return }
+        guard let onCopy else { return }
+        if case let .ocr(content) = state.content {
+            guard let text = content.text(for: ocrTextMode) else { return }
+            onCopy(text)
+            return
+        }
+        guard let text = state.content.copyText else { return }
         onCopy(text)
+    }
+
+    func setOCRTextMode(_ mode: OCRTextMode) {
+        guard ocrTextMode != mode else { return }
+        ocrTextMode = mode
+        ocrCopyFeedback = nil
+    }
+
+    func setOCRAutoCopyEnabled(_ enabled: Bool) {
+        guard ocrAutoCopyEnabled != enabled else { return }
+        ocrAutoCopyEnabled = enabled
+        ocrCopyFeedback = nil
+    }
+
+    func setOCRCopyFeedback(_ message: String?) {
+        ocrCopyFeedback = message
     }
 
     func send(_ command: PanelKeyboardCommand) {

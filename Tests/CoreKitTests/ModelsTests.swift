@@ -65,11 +65,13 @@ private let simplifiedChinese = Locale.Language(identifier: "zh-Hans")
     #expect(defaults.targetLanguage == simplifiedChinese)
     #expect(defaults.historyEnabled == false)
     #expect(defaults.clipboardFallbackEnabled == false)
+    #expect(defaults.ocrAutoCopyEnabled == true)
 
     let data = Data(#"{"historyEnabled":true}"#.utf8)
     let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
     #expect(decoded.historyEnabled)
     #expect(decoded.clipboardFallbackEnabled == false)
+    #expect(decoded.ocrAutoCopyEnabled == true)
     #expect(decoded.sourceLanguage == nil)
     #expect(decoded.targetLanguage == simplifiedChinese)
 }
@@ -79,7 +81,8 @@ private let simplifiedChinese = Locale.Language(identifier: "zh-Hans")
         sourceLanguage: english,
         targetLanguage: simplifiedChinese,
         historyEnabled: true,
-        clipboardFallbackEnabled: true
+        clipboardFallbackEnabled: true,
+        ocrAutoCopyEnabled: false
     )
 
     let data = try JSONEncoder().encode(settings)

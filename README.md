@@ -1,10 +1,10 @@
 # LingoBar
 
-> 版本：Phase 0.1 / P0-010 / 2026-11-24
+> 版本：Phase 0.1 / P0-011 / 2026-11-24
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架、P0-002 核心基础设施、P0-003 全局快捷键基础设施、P0-004 跨应用取词与剪贴板快照、P0-005 悬浮翻译面板基础设施、P0-006 Provider 抽象与首批适配器、P0-007 并行翻译编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落均已实现并通过无头验收**。P0-011 OCR 结果窗口是下一项候选；OCR UI、真实 GUI 与真实 API 尚未实现；真实全局快捷键、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 可构建骨架、P0-002 核心基础设施、P0-003 全局快捷键基础设施、P0-004 跨应用取词与剪贴板快照、P0-005 悬浮翻译面板基础设施、P0-006 Provider 抽象与首批适配器、P0-007 并行翻译编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制均已实现并通过无头验收**。真实 GUI、真实截图入口与真实 API 尚未实现；真实全局快捷键、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,7 +20,7 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架；P0-002 加入核心模型、SQLite 迁移、Keychain 封装与脱敏日志；P0-003 加入快捷键模型、注册管理与录制状态机；P0-004 加入 AX 取词读取器、默认关闭的剪贴板回退与完整剪贴板快照；P0-005 加入位置计算、面板状态、关闭协调器、SwiftUI 结果视图与 NSPanel 控制器；P0-006 引入 TranslationKit，加入 Provider 协议、注册表、OpenAI-compatible/Ollama/LM Studio/Mock 适配器、HTTP 与 SSE 解析；P0-009 加入屏幕坐标映射、选区状态机、窗口检测与 ScreenCaptureKit 服务；P0-010 引入 OCRKit，加入 Vision 识别、坐标归一化、基础段落与 OCR 质量指标：
+Phase 0.1 完成了跨文档一致性修订。P0-001 随后建立了一个最小、可构建、可无头测试的 SwiftPM 骨架；P0-002 加入核心模型、SQLite 迁移、Keychain 封装与脱敏日志；P0-003 加入快捷键模型、注册管理与录制状态机；P0-004 加入 AX 取词读取器、默认关闭的剪贴板回退与完整剪贴板快照；P0-005 加入位置计算、面板状态、关闭协调器、SwiftUI 结果视图与 NSPanel 控制器；P0-006 引入 TranslationKit，加入 Provider 协议、注册表、OpenAI-compatible/Ollama/LM Studio/Mock 适配器、HTTP 与 SSE 解析；P0-007 加入并行编排、独立超时与取消；P0-008 加入 Apple Translation 适配器；P0-009 加入屏幕坐标映射、选区状态机、窗口检测与 ScreenCaptureKit 服务；P0-010 引入 OCRKit，加入 Vision 识别、坐标归一化、基础段落与 OCR 质量指标；P0-011 将 OCRKit 接入 App，加入 OCR 结果视图、自动复制与可注入剪贴板写入：
 
 ```text
 Package.swift
@@ -41,11 +41,16 @@ Sources/CoreKit/Capture/ScreenCaptureService.swift  # ScreenCaptureKit 捕获 + 
 Sources/CoreKit/UI/PanelPositioner.swift   # 多屏/鼠标/边缘夹取的位置引擎
 Sources/CoreKit/UI/PanelState.swift        # 可见性、钉住、宽度、字号、键盘命令
 Sources/CoreKit/UI/PanelInteraction.swift  # 可注入的关闭事件与协调器
-Sources/OCRKit/                           # Vision OCR、bbox 归一化、基础段落、CER/WER/IoU
-Sources/TranslationKit/Providers/          # TranslationProvider、Mock、OpenAI-compatible、Ollama/LM Studio
+Sources/OCRKit/                           # Vision OCR、bbox 归一化、基础段落、OCRSession、CER/WER/IoU
+Sources/TranslationKit/Providers/          # TranslationProvider、Mock、OpenAI-compatible、Ollama/LM Studio、Apple Translation
 Sources/TranslationKit/Transport/          # 端点规范化、ephemeral HTTP、SSE 解析、redirect guard
+Sources/CoreKit/UI/OCRPanelContent.swift   # 原始 OCR / 后处理段落的可追溯展示模型
+Sources/TranslationKit/Translation/        # 并行编排、超时、取消、部分成功
+Sources/LingoBarApp/OCR/OCRPanelCoordinator.swift # OCRSession → 复用面板状态
+Sources/LingoBarApp/OCR/SystemOCRTextWriter.swift # 生产剪贴板写入（测试不构造）
 Sources/LingoBarApp/UI/TranslationPanelStore.swift
 Sources/LingoBarApp/UI/TranslationView.swift
+Sources/LingoBarApp/UI/OCRResultView.swift  # 原始/段落切换、长文本、复制、自动复制开关
 Sources/LingoBarApp/UI/FloatingPanel.swift # 懒创建 NSPanel + NSHostingView 控制器
 Sources/LingoBarApp/main.swift             # SwiftUI + AppKit 生命周期占位界面
 Tests/CoreKitTests/                        # Swift Testing：模型、迁移、Keychain、脱敏、快捷键、取词、面板
@@ -54,7 +59,7 @@ scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-h
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-006 至 P0-010 仍不包含 OCR 结果窗口、设置界面、权限请求或历史/收藏 UI。`TranslationView` 只渲染注入的 `TranslationPanelContent`；没有 Provider 时复制/重试回调为空，按钮禁用，不伪造结果。`FloatingPanelController` 是懒创建的单实例；App 启动不创建、不显示面板。`AppKitPanelDismissEventSource` 已编译但从未安装；`FloatingPanel` 的键盘等价键只在面板成为 key window 时生效，不是 Carbon 全局热键。Provider 层只通过注入的 `HTTPTransport` 访问网络；所有契约测试使用 stub/URLProtocol，未发出真实请求。当前测试总计 **224 个**（P0-001 至 P0-010），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机、AX 错误映射/焦点变化、剪贴板多 item/多类型快照与并发保护、回退默认关闭/超时/恢复边界、面板位置/钉住/关闭/键盘映射/字号边界/离屏布局、Provider 端点校验/SSE/HTTP 错误/重定向/凭证脱敏、本地连接失败与并行编排的部分成功/超时隔离/取消、屏幕坐标/负坐标/Retina/裁剪、选区取消与单击拒绝、窗口层/可见性/面积选择、OCR 段落/中英混排/旋转/低对比度/空图/质量指标。十份阶段文档：
+P0-011 已包含 OCR 结果窗口，但仍不包含设置界面、权限请求或历史/收藏 UI；OCR 结果窗口尚未接入真实截图/快捷键入口，须由 P0-012 等后续里程碑完成。`TranslationView` 只渲染注入的 `TranslationPanelContent`；没有 Provider 时复制/重试回调为空，按钮禁用，不伪造结果。`FloatingPanelController` 是懒创建的单实例；App 启动不创建、不显示面板。`AppKitPanelDismissEventSource` 已编译但从未安装；`FloatingPanel` 的键盘等价键只在面板成为 key window 时生效，不是 Carbon 全局热键。Provider 层只通过注入的 `HTTPTransport` 访问网络；所有契约测试使用 stub/URLProtocol，未发出真实请求。当前测试总计 **243 个**（P0-001 至 P0-011），覆盖迁移幂等与回滚、Schema、Codable 往返、Keychain CRUD 隔离、日志脱敏、组合键解析/冲突/替换回滚与录制状态机、AX 错误映射/焦点变化、剪贴板多 item/多类型快照与并发保护、回退默认关闭/超时/恢复边界、面板位置/钉住/关闭/键盘映射/字号边界/离屏布局、Provider 端点校验/SSE/HTTP 错误/重定向/凭证脱敏、本地连接失败与并行编排的部分成功/超时隔离/取消、屏幕坐标/负坐标/Retina/裁剪、选区取消与单击拒绝、窗口层/可见性/面积选择、OCR 段落/中英混排/旋转/低对比度/空图/质量指标、OCR 原始/段落映射/自动复制/手动复制/取消/剪贴板失败/长文本与空态布局。十份阶段文档：
 
 | 文档 | 内容 |
 |---|---|
@@ -121,4 +126,4 @@ bash scripts/build-app.sh
 
 ## 6. 下一步
 
-P0-001 至 P0-010 已完成。`P0-011`（OCR 结果窗口与自动复制）是下一项候选，需按顺序单独实施、测试和提交；不把多个里程碑合并到一个实现或提交。当前不启动 GUI、不创建或显示真实 NSPanel、不安装 NSEvent monitor、不注册真实全局快捷键、不执行真实 AX 取词或剪贴板回退、不调用真实 API。Provider 配置当前为内存数据；若需要跨重启持久化，应先在后续里程碑评估，不要擅自新增 schema。用户已授予顺序 P0 headless 开发的 standing authorization；付费 API、真实凭证、GUI 交互和权限仍需单独批准。
+P0-001 至 P0-011 已完成。`P0-012`（菜单栏、设置、权限引导、日志面板）是下一项候选，需按顺序单独实施、测试和提交；不把多个里程碑合并到一个实现或提交。当前不启动 GUI、不创建或显示真实 NSPanel、不安装 NSEvent monitor、不注册真实全局快捷键、不执行真实 AX 取词或剪贴板回退、不调用真实 API。Provider 配置当前为内存数据；若需要跨重启持久化，应先在后续里程碑评估，不要擅自新增 schema。用户已授予顺序 P0 headless 开发的 standing authorization；付费 API、真实凭证、GUI 交互和权限仍需单独批准。

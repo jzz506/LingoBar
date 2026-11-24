@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-010 / 2026-11-24
+版本：Phase 0.1 / P0-011 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落均已实现并通过无头验收。OCR 结果窗口、真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制均已实现并通过无头验收。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -186,6 +186,20 @@
 - **未验证**：真实论文截图、真实低质量扫描、手写/竖排/多列/表格、复杂公式语义、真机 GUI；OCRKit 未接入 App。以上为 `USER GUI VERIFIED — NOT RUN`。
 - 安全：未申请屏幕录制/辅助功能权限、未捕获真实屏幕、未读取外部文件、未调用网络/API。
 
+
+### 1.16 P0-011 OCR 结果窗口与自动复制（2026-11-24）
+
+- 分支：`feature/p0-011-ocr-window`；基于 P0-010 HEAD `0935e36`。
+- 接入：`LingoBarApp` 依赖 `OCRKit`；`OCRKit` 新增 `OCRSession`，App 层新增 `OCRPanelCoordinator`、`OCRResultView`、`SystemOCRTextWriter`。OCR 结果复用 P0-005 的 `FloatingPanelController`/`TranslationPanelState`/`TranslationPanelStore`，通过 `.ocr(OCRPanelContent)` 内容分支展示，不新建第二套窗口。
+- 原始/后处理分离：`OCRPanelContent.rawText` 保留 recognizer 顺序与字符；`paragraphs` 只做行分组/段落合并，不删除或修正字符。面板提供 Paragraphs / Raw OCR 切换；Raw 模式复制与显示均为原始文本，段落模式使用 `\n\n` 连接。低置信度 region 数量保留并显示徽标。
+- 自动复制：`AppSettings.ocrAutoCopyEnabled` 默认 **true**，缺失字段解码也回退 true；`OCRSession` 仅在识别成功且非空时，按当前模式经注入的 `OCRTextWriting` 写入纯文本。写失败保留 OCR 内容并显示 typed 提示，不清空结果。默认行为替换剪贴板为纯文本，不承诺恢复原剪贴板其他类型；UI 明示这一点。
+- 手动复制：`OCRResultView` 的 Copy 通过 `TranslationPanelStore.onCopy` 调用 `OCRPanelCoordinator.copyCurrent()`，使用同一个注入 writer 与当前模式；空文本拒绝。
+- 状态：loading / results / empty / failure / cancelled 均映射；空结果显示 `No text was recognized in this image.` 且不自动复制；失败以 `TranslationPanelFailure` 在 OCR 面板内展示（不落到通用翻译错误页），可重试；取消显示 `OCR was cancelled.` 且不复制。
+- 测试：新增 19 个（OCRSession 10、OCRPanelCoordinator 6、OCR 面板/状态/布局 3；settings 断言并入现有测试）；总计 **243**（CoreKit 136 + OCRKit 33 + TranslationKit 74）。覆盖中英混排、长文本、空结果、失败、取消、自动复制开关、raw/段落、写失败、手动复制、默认开关。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **1.2M** `.app`；Info.plist lint、arm64、ad-hoc codesign 通过。未启动 App。
+- **未验证**：真实 NSPanel 显示、真实截图/快捷键入口触发 OCR、GUI 布局/焦点/点外部关闭、真实剪贴板写入；均为 `USER GUI VERIFIED — NOT RUN`。OCR 面板目前只由注入的 coordinator 驱动，尚未接入真实截图流程。
+- 安全：测试全部使用 Mock writer，未构造生产 `SystemOCRTextWriter`，未读写真实 `NSPasteboard`；未申请权限、未截屏、未调用 API。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -201,6 +215,8 @@
 | P0 Provider 真实 API | 未验证 | P0 只承诺 C/D/M；真实 Key 的 `V` 需用户单独授权 |
 | 历史/收藏默认行为 | 已决策 | P0 只建 schema，默认不写原文/译文；用户主动开启后才保存 |
 | 剪贴板回退 | P0-004 已实现，真实环境未验 | 默认关闭；开启后按 7.3 安全算法；Mock 覆盖快照/恢复/并发；真实惰性/私有类型与 GUI 未验，不承诺字节级恢复 |
+| OCR 自动复制 | P0-011 已实现 | 默认开启；只写纯文本，显式替换剪贴板，不承诺保留其他类型；可关闭；写失败保留结果 |
+| OCR 结果入口 | 未接 | P0-011 完成结果窗口/复制/自动复制；真实截图、快捷键或菜单栏触发留待 P0-012 及后续 |
 | 悬浮面板真实显示 | P0-005 已实现，GUI 未验 | 离屏布局与位置/状态/Mock 关闭源通过；真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点与层级需人工验收 |
 | 面板偏好持久化 | P0-005 仅内存 | 未新增 schema；宽度/字号/位置/钉住在进程内保持，跨重启持久化需 P1 评估 `AppSettings` 或迁移，不在本阶段擅自扩大 |
 | 插件隔离 | 设计边界已明确 | XPC 不是 OS 沙盒；R-12 保持 Open，P2 才实现 |
@@ -224,7 +240,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-010 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-011`（OCR 结果窗口与自动复制），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退。
+P0-001 至 P0-011 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-012`（菜单栏、权限引导、日志面板），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
 
 ## 6. 完成度自评
 
@@ -337,3 +353,18 @@ P0-001 至 P0-010 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-
 | 构建 | `swift build` 通过；`.app` 832K；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / GUI / 真实 NSPanel / 真实事件 monitor / 真实快捷键 / 真实 API / 权限 | 未执行 |
 | 提交 | `feat: add floating translation panel`（hash 见 `git log`） |
+
+## 13. P0-011 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-011-ocr-window` |
+| App 接入 | `LingoBarApp` 依赖 `OCRKit`；OCR 内容复用 `FloatingPanelController`/`TranslationPanelState` |
+| 原始/段落 | `rawText` 保持识别顺序与字符；`paragraphs` 仅分组；UI 可切换；低置信度徽标 |
+| 自动复制 | 默认 true；仅成功非空时写；按当前模式写纯文本；关闭后不写；写失败保留结果 |
+| 手动复制 | 同一注入 writer；空文本拒绝；`OCRPanelCoordinator.copyCurrent()` |
+| 状态 | loading/results/empty/error/cancelled；空结果与取消不复制 |
+| 测试 | 243 tests passed，0 failures；Mock 剪贴板，无真实 NSPasteboard |
+| 构建 | `swift build` 通过；`.app` 1.2M；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / GUI / 真实截图 / 真实剪贴板 / 权限 | 未执行 |
+| 提交 | `feat: add OCR result window and auto-copy` |
