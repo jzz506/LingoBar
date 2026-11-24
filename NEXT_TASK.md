@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 与 `P0-002` 已完成并通过无头验收；`P0-003` 是下一项候选任务，**尚未获得授权**。
+状态：Phase 0.1 文档修订完成；`P0-001`、`P0-002` 与 `P0-003` 已完成并通过无头验收；`P0-004` 是下一项候选任务，**尚未获得授权**。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -66,13 +66,21 @@ P0-014 P0 验收与人工 GUI 清单
 
 ### P0-003 全局快捷键与快捷键录制
 
+**状态：完成（2026-11-24）**。实现于分支 `feature/p0-003-hotkeys`。
+
 - 目标：Carbon `RegisterEventHotKey` 封装；设置页录制组合键；冲突检测。
-- 产物：`Hotkey/HotkeyManager.swift`、`Hotkey/ShortcutRecorder.swift`。
-- 验收：
-  - 单元测试验证 KeyCombo 解析/序列化/冲突。
-  - 不自动注册真实全局快捷键；用依赖注入的 `HotkeyRegistrar` mock 测试。
-- 依赖：P0-001。
-- 手工验收：真实注册需用户批准。
+- 产物：`Sources/CoreKit/Hotkey/HotkeyManager.swift`、`Sources/CoreKit/Hotkey/ShortcutRecorder.swift`。
+- 完成情况：
+  - [x] `KeyCombo`：物理 key code、四 modifier、Codable、canonical parse/display、非法组合拒绝。
+  - [x] 五个默认快捷键仅定义，不自动注册；局部快捷键未放入全局注册表。
+  - [x] `HotkeyManager` + `HotkeyRegistrar`：Mock 测试注册/注销/冲突/替换失败保留旧映射/回滚。
+  - [x] `CarbonHotkeyRegistrar` 使用 `LGBR` signature，支持 `eventHotKeyExistsErr` 映射；已编译但未调用。
+  - [x] `ShortcutRecorder` 纯状态机、Escape 取消、Return/Enter 显式规则、事件源注入与清理。
+  - [x] `AppKitShortcutEventSource` 已编译，使用 `NSEvent.addLocalMonitorForEvents`，本轮未安装 monitor。
+  - [x] 53 个 Swift Testing 全部通过（22 回归 + 31 新增）；`swift build` 与 `.app` 构建回归通过。
+  - [x] 未注册真实快捷键、未捕获真实键盘、未启动 App/GUI、未申请权限。
+- 依赖：P0-001、P0-002。
+- 手工验收：真实注册、SettingsView 录制交互需用户批准；本轮全部 `NOT RUN`。
 
 ### P0-004 跨应用取词
 

@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-002 / 2026-11-24
+版本：Phase 0.1 / P0-003 / 2026-11-24
 日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架与 P0-002 核心模型/存储/Keychain/脱敏日志均已实现并通过无头验收；P0-003 尚未授权，翻译、OCR、Provider 网络请求、快捷键与 GUI 均未实现。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机均已实现并通过无头验收；P0-004 尚未授权，翻译、OCR、Provider 网络请求、真实快捷键注册与 GUI 均未实现。**
 
 ## 1. 已完成
 
@@ -41,7 +41,7 @@
 - ScreenCaptureKit `SCScreenshotManager.captureImage`、`SCContentFilter` 可编译。
 - Carbon `RegisterEventHotKey`、AX `AXUIElementCopyAttributeValue`、`AXIsProcessTrustedWithOptions`、`NSPasteboard`、`SecItemCopyMatching`、`NSPanel` 可编译。
 - 仅 CLT 可编译 SwiftUI 可执行文件；SwiftData 宏不可用；XCTest 不可用，Swift Testing 可用。
-- 未实测：真实屏幕录制、全局快捷键注册、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。Keychain 写入已在 P0-002 用独立测试 service 验证；生产 service 未被测试触碰。
+- 未实测：真实屏幕录制、真实全局快捷键注册、悬浮窗点击外部关闭、原图翻译渲染。这些需要 P0 运行或人工 GUI 验收。Keychain 写入已在 P0-002 用独立测试 service 验证；生产 service 未被测试触碰。P0-003 只验证 Carbon API 可编译及 Mock 行为，未调用 `RegisterEventHotKey`。
 
 ### 1.5 Phase 0.1 修订（2026-11-24）
 
@@ -79,6 +79,19 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 412K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
 - 未实现：Provider 网络请求、翻译编排、UI、快捷键、OCR、历史/收藏 UI、真实 API 调用。
 
+### 1.8 P0-003 全局快捷键基础设施（2026-11-24）
+
+- 分支：`feature/p0-003-hotkeys`；基于 P0-002 HEAD `b457776`；提交信息：`feat: add global hotkey and shortcut recording infrastructure`。
+- `KeyCombo`：物理 macOS key code + Command/Option/Control/Shift；Codable/Equatable/Hashable/Sendable；支持 `Option+D`、`⌥D`、`⇧⌥S` 等 canonical 解析；`display` 输出固定顺序；拒绝 modifier-only、无 modifier、未知键与未知 flag。
+- 默认映射：selection `⌥D`、input `⌥A`、screenshot `⌥S`、screenshot OCR `⇧⌥S`、silent screenshot OCR `⌥C`；仅配置值，不自动注册。
+- `HotkeyManager`：`HotkeyRegistrar` 注入；内部重复组合检测；同物理键不同 modifier 允许；替换先注册新 token，成功后注销旧 token；旧注销失败则回滚新 token 并保留旧映射；注销幂等；Carbon 错误映射为 typed error。
+- `CarbonHotkeyRegistrar`：signature `LGBR`；`RegisterEventHotKey`/`UnregisterEventHotKey`/`InstallEventHandler`/`GetApplicationEventTarget`；`eventHotKeyExistsErr` → `.carbonConflict`；已编译但本轮从未构造或调用。
+- `ShortcutRecorder`：纯状态机 + `ShortcutEventSource` 注入；显式 begin/end/cancel；Escape 取消；modifier-only、无 modifier、未知键拒绝；带 modifier 的 Return/Enter 可录制；被拒事件保持录制。
+- `AppKitShortcutEventSource`：`NSEvent.addLocalMonitorForEvents(matching:.keyDown)` 适配器，`stop()` 可靠移除 monitor；已编译但本轮从未 start，无真实键盘事件被捕获。
+- 测试：**53 tests passed，0 failures**（22 个回归 + 31 个新增）；含五默认、解析/显示/Codable、内部重复、Carbon 冲突、替换失败保留旧、回滚、注销幂等、错误映射、录制生命周期与清理。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 596K `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc 签名校验通过；未启动 App。
+- 未实现：真实全局快捷键注册、SettingsView/录制 UI、快捷键持久化、BobHelper、P0-004 取词。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -115,7 +128,7 @@
 
 ## 5. 下一步
 
-P0-001 与 P0-002 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-003`（全局快捷键与快捷键录制），但**尚未获得授权**；不启动 P0-003，不启动 GUI，不调用真实 API，不注册真实全局快捷键。
+P0-001、P0-002 与 P0-003 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-004`（跨应用取词），但**尚未获得授权**；不启动 P0-004，不启动 GUI，不调用真实 API，不注册真实全局快捷键，不安装 NSEvent monitor。
 
 ## 6. 完成度自评
 
@@ -181,3 +194,18 @@ P0-001 与 P0-002 已完成。下一项候选是 [NEXT_TASK.md](NEXT_TASK.md) �
 | 构建 | `swift build` 通过；`.app` 412K；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / GUI / 真实 API / 全局快捷键 / 权限 | 未执行 |
 | 提交 | `feat: add core models and secure storage foundation`（本次提交；hash 见 `git log`） |
+
+## 10. P0-003 交付校验（2026-11-24）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-003-hotkeys` |
+| KeyCombo | 物理 key code + 四 modifier；Codable；五默认解析/显示往返；非法组合拒绝 |
+| HotkeyManager | Mock registrar 注入；内部重复检测；替换失败保留旧映射；注销幂等 |
+| Carbon adapter | `LGBR`；`RegisterEventHotKey`/`UnregisterEventHotKey`/`InstallEventHandler`；已编译未调用 |
+| ShortcutRecorder | 纯状态机；Escape 取消；modifier-only 拒绝；事件源注入与清理 |
+| AppKit adapter | 本地 key-down monitor 适配器已编译；本轮未安装 monitor |
+| 测试 | 53 tests passed，0 failures |
+| 构建 | `swift build` 通过；`.app` 596K；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / GUI / 真实键盘 / 真实快捷键 / 权限 | 未执行 |
+| 提交 | `feat: add global hotkey and shortcut recording infrastructure` |
