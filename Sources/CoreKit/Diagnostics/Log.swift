@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-public enum LogLevel: String, Sendable, Equatable, CaseIterable {
+public enum LogLevel: String, Sendable, Hashable, CaseIterable, Codable {
     case debug
     case info
     case warning
@@ -27,7 +27,7 @@ public enum LogRedactor {
             with: "Bearer [REDACTED]"
         )
         output = replacing(
-            #"(?i)(api[_-]?key|token|cookie|authorization)\s*[:=]\s*[^\s,;&]+"#,
+            #"(?i)(api[_-]?key|access_token|token|cookie|authorization|password|secret)\s*[:=]\s*[^\s,;&]+"#,
             in: output,
             with: "$1=[REDACTED]"
         )
@@ -53,19 +53,25 @@ public enum LogRedactor {
 /// Dynamic messages are redacted and logged with `.private` privacy. Callers
 /// must not pass source text, translated text, request bodies, cookies, or keys.
 public struct Log: Sendable {
-    public static let app = Log()
+    public static let app = Log(buffer: .shared)
 
     private let logger: Logger
+    private let category: String
+    private let buffer: LogBuffer?
 
     public init(
         subsystem: String = "com.lingobar.LingoBar",
-        category: String = "app"
+        category: String = "app",
+        buffer: LogBuffer? = nil
     ) {
         self.logger = Logger(subsystem: subsystem, category: category)
+        self.category = category
+        self.buffer = buffer
     }
 
     public func log(_ level: LogLevel, _ message: String) {
         let safeMessage = LogRedactor.redact(message)
+        buffer?.append(level: level, category: category, message: safeMessage)
         switch level {
         case .debug:
             logger.debug("\(safeMessage, privacy: .private)")

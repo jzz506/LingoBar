@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-011 / 2026-11-24
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-011` 已完成并通过无头验收；`P0-012`（菜单栏、设置、权限引导、日志面板）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-012 / 2026-11-25
+状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-012` 已完成并通过无头验收；`P0-013`（测试与构建验证、BUILD.md、性能采样）是下一项，须单独实施、测试和提交。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -203,15 +203,23 @@ P0-014 P0 验收与人工 GUI 清单
   - 二维码、连续识别不纳入 P0 验收。
 - 依赖：P0-005、P0-010。
 
-### P0-012 菜单栏、设置、权限引导、日志面板（下一项，未授权）
+### P0-012 菜单栏、设置、权限引导、日志面板（已完成）
 
+- **状态：完成（2026-11-25）**。分支 `feature/p0-012-menu-settings-permissions`；基于 P0-011 HEAD `c2bf3cb`；提交 `feat: add menu bar, settings and diagnostics`。
 - 目标：菜单栏入口、设置窗口、权限状态检测（不自动申请）、脱敏日志导出。
-- 产物：`UI/MenuBarController.swift`、`UI/SettingsView.swift`、`Permissions/PermissionCenter.swift`、`Diagnostics/LogView.swift`。
-- 验收：
-  - 权限状态枚举与引导文案测试；日志脱敏测试（API Key/Authorization/Cookie 字段）。
+- 产物：`Sources/LingoBarApp/UI/MenuBarController.swift`、`MainMenuBuilder.swift`、`SettingsView.swift`、`SettingsModel.swift`、`SettingsWindowController.swift`；`Sources/CoreKit/Settings/SettingsStore.swift`；`Sources/CoreKit/Permissions/PermissionCenter.swift`；`Sources/CoreKit/Diagnostics/LogBuffer.swift`；`Sources/LingoBarApp/Diagnostics/LogView.swift`、`LogExportPanel.swift`。
+- 完成情况：
+  - [x] `MenuBarController` 单 status item；install/uninstall 幂等；菜单命令经注入闭包；未接线命令禁用；不引用 `HotkeyManager`/`FloatingPanel`。
+  - [x] `SettingsStore` 用 UserDefaults + JSON 保存 `AppSettings`，缺失/损坏回默认；未新增 SQLite schema。
+  - [x] 六页设置窗口：General/Providers/Shortcuts/OCR/Permissions/Diagnostics；窗口懒创建；Provider/快捷键只读；历史开关禁用（P1）。
+  - [x] `PermissionCenter` 只读 `AXIsProcessTrusted()`/`CGPreflightScreenCaptureAccess()`；不调用 request；automation `.unknown`；用途/引导/系统设置链接。
+  - [x] `LogBuffer` 有界 500；append 脱敏；`LogView` 筛选/清空/导出；`LogExporter` 二次脱敏并在残留敏感内容时拒绝输出；0600 原子写。
+  - [x] 新增 25 个测试，总计 **268**（CoreKit 161 + OCRKit 33 + TranslationKit 74）；覆盖设置持久化/坏数据、权限三态、菜单栏生命周期、日志脱敏/导出、离屏布局。
+  - [x] `swift build`、`scripts/build-app.sh` 回归；`.app` 2.3M；arm64/plist/ad-hoc codesign 通过；未启动 App、未显示窗口/菜单栏、未申请权限。
+- 未验证：真实 NSStatusItem、菜单点击、设置窗口交互、权限真实状态变化、系统设置跳转、日志导出面板；均 `USER GUI VERIFIED — NOT RUN`。
 - 依赖：P0-002、P0-003。
 
-### P0-013 测试与构建验证
+### P0-013 测试与构建验证（下一项）
 
 - 目标：`swift test`（Swift Testing）+ `swift build -c release` + app bundle 脚本；CI 脚本；五项性能指标分别采样。
 - 产物：`Tests/`、`scripts/verify.sh`、`docs/BUILD.md`。

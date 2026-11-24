@@ -27,7 +27,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "LingoBarApp",
-            dependencies: ["CoreKit", "OCRKit"],
+            dependencies: ["CoreKit", "OCRKit", "TranslationKit"],
             path: "Sources/LingoBarApp"
         ),
         .testTarget(

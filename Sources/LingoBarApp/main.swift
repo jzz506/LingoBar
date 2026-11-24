@@ -7,62 +7,60 @@ struct LingoBarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup(LingoBarCore.applicationName) {
-            SkeletonView()
+        // Menu-bar-only app: do not create a main window at launch. Settings
+        // are opened explicitly through the status item or the app menu.
+        Settings {
+            EmptyView()
         }
-        .defaultSize(width: 460, height: 280)
-        .windowResizability(.contentSize)
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var settingsWindowController: SettingsWindowController?
+    private var menuBarController: MenuBarController?
+    private var mainMenu: NSMenu?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement is also set in Info.plist; keep the policy explicit for
         // development builds launched outside the assembled bundle.
         NSApp.setActivationPolicy(.accessory)
+        Log.app.info("Application launched")
+        installMainMenu()
+        installMenuBar()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        menuBarController?.uninstall()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
-}
 
-private struct SkeletonView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(LingoBarCore.applicationName)
-                .font(.largeTitle.bold())
+    private func installMainMenu() {
+        let menu = MainMenuBuilder.build(
+            settingsTarget: self,
+            settingsAction: #selector(showSettings(_:))
+        )
+        NSApp.mainMenu = menu
+        mainMenu = menu
+    }
 
-            Text("Application skeleton")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+    private func installMenuBar() {
+        let controller = MenuBarController(actions: [
+            .settings: { [weak self] in self?.showSettings(nil) },
+            .about: { NSApp.orderFrontStandardAboutPanel(nil) },
+            .quit: { NSApp.terminate(nil) }
+        ])
+        controller.install()
+        menuBarController = controller
+    }
 
-            Divider()
-
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-                GridRow {
-                    Text("Version").foregroundStyle(.secondary)
-                    Text("\(LingoBarCore.marketingVersion) (\(LingoBarCore.buildVersion))")
-                }
-                GridRow {
-                    Text("Bundle").foregroundStyle(.secondary)
-                    Text(LingoBarCore.bundleIdentifier)
-                }
-                GridRow {
-                    Text("Minimum macOS").foregroundStyle(.secondary)
-                    Text(LingoBarCore.minimumSystemVersion)
-                }
-            }
-            .font(.callout)
-
-            Spacer(minLength: 8)
-
-            Text("Translation and OCR are not implemented in this build.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+    @objc func showSettings(_ sender: Any?) {
+        if settingsWindowController == nil {
+            settingsWindowController = SettingsWindowController()
         }
-        .padding(24)
-        .frame(minWidth: 420, minHeight: 240, alignment: .topLeading)
+        settingsWindowController?.show()
     }
 }

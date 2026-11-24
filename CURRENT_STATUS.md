@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-011 / 2026-11-24
-日期：2026-11-24
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制均已实现并通过无头验收。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口与 GUI 均未实现。**
+版本：Phase 0.1 / P0-012 / 2026-11-25
+日期：2026-11-25
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制、P0-012 菜单栏/设置/权限引导/脱敏日志面板均已实现并通过无头验收。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
 
 ## 1. 已完成
 
@@ -200,6 +200,21 @@
 - **未验证**：真实 NSPanel 显示、真实截图/快捷键入口触发 OCR、GUI 布局/焦点/点外部关闭、真实剪贴板写入；均为 `USER GUI VERIFIED — NOT RUN`。OCR 面板目前只由注入的 coordinator 驱动，尚未接入真实截图流程。
 - 安全：测试全部使用 Mock writer，未构造生产 `SystemOCRTextWriter`，未读写真实 `NSPasteboard`；未申请权限、未截屏、未调用 API。
 
+
+### 1.17 P0-012 菜单栏、设置、权限引导与脱敏日志（2026-11-25）
+
+- 分支：`feature/p0-012-menu-settings-permissions`；基于 P0-011 HEAD `c2bf3cb`。
+- 设置持久化：`SettingsStore`/`UserDefaultsSettingsStore` 用 `UserDefaults` + JSON 编码 `AppSettings`（key `LingoBar.AppSettings.v1`），缺失或损坏数据回退 `.defaults`；`InMemorySettingsStore` 用于测试。未新增 SQLite schema，未建立第二套配置系统。
+- `SettingsModel`：注入 store/permissions/logs；`@Published private(set)` 设置、权限状态、日志筛选与保存错误；字段更新立即持久化；恢复默认、刷新权限、刷新/清空日志、导出、打开系统设置。
+- 设置窗口：六页 General/Providers/Shortcuts/OCR/Permissions/Diagnostics；语言、OCR 自动复制、剪贴板回退、历史开关（禁用，P1）；Providers 只读展示 Mock/Ollama/LM Studio 预设；Shortcuts 只读展示五默认键与 macOS 15 提示；Permissions 显示用途/引导/状态与“打开系统设置”；Diagnostics 显示版本、OS 与脱敏日志。窗口懒创建，680×560，最小 620×500，frame autosave。
+- 菜单栏：`MenuBarController` 安装单个 `NSStatusItem`，菜单含 Translate Selection、Input Translation、Screenshot Translation、Screenshot OCR、Settings…、About、Quit；只有已接线命令可用，翻译/OCR 入口当前禁用；不引用 `HotkeyManager` 或 `FloatingPanel`。`MainMenuBuilder` 提供 About/Settings…（⌘,）/Services/Hide/Quit 与 Edit/Window 菜单。
+- 权限：`PermissionCenter` + 可注入 `PermissionProbing`；`SystemPermissionProbe` 只读 `AXIsProcessTrusted()`、`CGPreflightScreenCaptureAccess()`，automation 标 `.unknown`；不调用 `CGRequestScreenCaptureAccess`、`AXIsProcessTrustedWithOptions(prompt:true)` 或任何权限请求；用户点“打开系统设置”才打开对应面板。
+- 日志：`LogBuffer` 有界 500 条、`NSLock` 串行；`LogEntry` 创建时即脱敏；`Log.app` 写入 OSLog 与内存 buffer；`LogView` 支持等级/搜索筛选、空态、清空、导出；`LogExporter` 导出时再次脱敏并扫描残留，仍有敏感内容则拒绝输出；文件原子写、0600。`LogRedactor` 覆盖 URL query、`sk-`、Bearer、Cookie/Authorization/access_token/password/secret。
+- 信息边界：Provider 配置仍为内存数据，不写数据库；API Key 不在 `ProviderConfig`，仍只通过 Keychain account 约定；日志不接收原文/译文/请求体。
+- 测试：新增 25 个（设置存储 3、权限 3、日志 6、SettingsModel 4、菜单栏 4、主菜单 3、离屏布局 2），总计 **268**（CoreKit 161 + OCRKit 33 + TranslationKit 74）。覆盖设置往返/坏数据回退、权限三态/未知/引导/系统设置链接、菜单栏安装/卸载/重装/命令/禁用项、日志脱敏/容量/筛选/导出无密钥/0600/空导出、设置窗口与日志视图离屏布局。
+- 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **2.3M** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc codesign 通过；未启动 App、未显示设置窗口/菜单栏/权限弹窗、未触碰真实剪贴板。
+- **未验证**：真实 NSStatusItem 在菜单栏显示/隐藏、菜单项点击、设置窗口打开与交互、权限面板真实授权状态变化、系统设置跳转、日志面板真实导出面板；均为 `USER GUI VERIFIED — NOT RUN`。自动化/Automation 权限为 `.unknown`；未实现通知、插件、历史/收藏 UI。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -216,9 +231,12 @@
 | 历史/收藏默认行为 | 已决策 | P0 只建 schema，默认不写原文/译文；用户主动开启后才保存 |
 | 剪贴板回退 | P0-004 已实现，真实环境未验 | 默认关闭；开启后按 7.3 安全算法；Mock 覆盖快照/恢复/并发；真实惰性/私有类型与 GUI 未验，不承诺字节级恢复 |
 | OCR 自动复制 | P0-011 已实现 | 默认开启；只写纯文本，显式替换剪贴板，不承诺保留其他类型；可关闭；写失败保留结果 |
-| OCR 结果入口 | 未接 | P0-011 完成结果窗口/复制/自动复制；真实截图、快捷键或菜单栏触发留待 P0-012 及后续 |
+| OCR 结果入口 | 部分接 | P0-012 菜单栏有 Screenshot OCR 入口但禁用；真实截图/快捷键链路仍未接 |
 | 悬浮面板真实显示 | P0-005 已实现，GUI 未验 | 离屏布局与位置/状态/Mock 关闭源通过；真实 NSPanel 显示、跨桌面钉住、点外部关闭、键盘焦点与层级需人工验收 |
 | 面板偏好持久化 | P0-005 仅内存 | 未新增 schema；宽度/字号/位置/钉住在进程内保持，跨重启持久化需 P1 评估 `AppSettings` 或迁移，不在本阶段擅自扩大 |
+| 设置持久化 | P0-012 已实现 | `UserDefaults` + JSON `AppSettings`；损坏/缺失回默认；未新增 SQLite 表 |
+| 权限检测 | P0-012 只读 | 辅助功能/屏幕录制只读检查；不自动申请；自动化 `.unknown`；真实 GUI 未验 |
+| 日志导出 | P0-012 已实现 | 内存日志有界脱敏；导出二次脱敏并拒绝残留敏感内容；真实 NSSavePanel 未验 |
 | 插件隔离 | 设计边界已明确 | XPC 不是 OS 沙盒；R-12 保持 Open，P2 才实现 |
 
 ## 3. 环境事实
@@ -240,7 +258,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-011 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-012`（菜单栏、权限引导、日志面板），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
+P0-001 至 P0-012 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-013`（测试与构建验证、BUILD.md、性能五指标采样），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
 
 ## 6. 完成度自评
 
@@ -368,3 +386,18 @@ P0-001 至 P0-011 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-
 | 构建 | `swift build` 通过；`.app` 1.2M；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / GUI / 真实截图 / 真实剪贴板 / 权限 | 未执行 |
 | 提交 | `feat: add OCR result window and auto-copy` |
+
+## 14. P0-012 交付校验（2026-11-25）
+
+| 检查项 | 结果 |
+|---|---|
+| 分支 | `feature/p0-012-menu-settings-permissions` |
+| 设置持久化 | UserDefaults + JSON；缺失/损坏回默认；独立 suite 测试；无 SQLite 新表 |
+| 菜单栏 | 单 status item；install/uninstall 幂等；菜单项只启用已接线命令；不触碰快捷键/悬浮面板 |
+| 设置窗口 | 六页；懒创建单实例；无 `@State`；Providers 只读；布局离屏测试通过 |
+| 权限 | `AXIsProcessTrusted()`/`CGPreflightScreenCaptureAccess()` 只读；不调用 request；automation `.unknown` |
+| 日志 | 500 条上限；append 脱敏；筛选；导出二次脱敏/残留拒绝；0600 原子写 |
+| 测试 | **268 tests passed，0 failures**（CoreKit 161 + OCRKit 33 + TranslationKit 74） |
+| 构建 | `swift build` 通过；`.app` 2.3M；Info.plist lint、arm64、ad-hoc 签名通过 |
+| 启动 App / 真实菜单栏 / 设置窗口 / 权限弹窗 / 日志导出 / 真实剪贴板 | 未执行 |
+| 提交 | `feat: add menu bar, settings and diagnostics`（见 `git log`） |
