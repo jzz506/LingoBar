@@ -2,8 +2,8 @@
 
 版本：Phase 0.1 / P0-013 / 2026-11-25
 日期：2026-11-25
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制、P0-012 菜单栏/设置/权限引导/脱敏日志面板均已实现并通过无头验收。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制、P0-012 菜单栏/设置/权限引导/脱敏日志面板、P0-013 验证脚本/Release/覆盖率/性能基线均已实现；P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项标记 BLOCKED。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
 
 ## 1. 已完成
 
