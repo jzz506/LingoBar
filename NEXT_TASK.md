@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-012 / 2026-11-25
-状态：Phase 0.1 文档修订完成；`P0-001` 至 `P0-012` 已完成并通过无头验收；`P0-013`（测试与构建验证、BUILD.md、性能采样）是下一项，须单独实施、测试和提交。
+版本：Phase 0.1 / P0-013 / 2026-11-25
+状态：`P0-001` 至 `P0-013` 已完成；P0-013 的测试、Release、性能与文档交付完成，但 CoreKit 覆盖率 79.31% < 80%，该项验收为 BLOCKED；`P0-014` 待单独批准。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -219,7 +219,9 @@ P0-014 P0 验收与人工 GUI 清单
 - 未验证：真实 NSStatusItem、菜单点击、设置窗口交互、权限真实状态变化、系统设置跳转、日志导出面板；均 `USER GUI VERIFIED — NOT RUN`。
 - 依赖：P0-002、P0-003。
 
-### P0-013 测试与构建验证（下一项）
+### P0-013 测试与构建验证（已完成，覆盖目标 BLOCKED）
+
+**状态：完成（2026-11-25）。** 306 tests；Release `.app` 2.3M；CoreKit 79.31% < 80% 标记 BLOCKED，未调整口径。
 
 - 目标：`swift test`（Swift Testing）+ `swift build -c release` + app bundle 脚本；CI 脚本；五项性能指标分别采样。
 - 产物：`Tests/`、`scripts/verify.sh`、`docs/BUILD.md`。

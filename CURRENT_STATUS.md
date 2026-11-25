@@ -1,6 +1,6 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-012 / 2026-11-25
+版本：Phase 0.1 / P0-013 / 2026-11-25
 日期：2026-11-25
 阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）
 结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制、P0-012 菜单栏/设置/权限引导/脱敏日志面板均已实现并通过无头验收。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
@@ -401,3 +401,12 @@ P0-001 至 P0-012 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-
 | 构建 | `swift build` 通过；`.app` 2.3M；Info.plist lint、arm64、ad-hoc 签名通过 |
 | 启动 App / 真实菜单栏 / 设置窗口 / 权限弹窗 / 日志导出 / 真实剪贴板 | 未执行 |
 | 提交 | `feat: add menu bar, settings and diagnostics`（见 `git log`） |
+
+## 15. P0-013 验证、覆盖率与性能（2026-11-25）
+
+- 干净验证：`bash scripts/verify.sh` 退出 0；Debug/Release 构建、306 个 Swift Testing 测试、`.app` 组装、plist/arm64/ad-hoc 签名/SHA-256 均通过；未启动 App。
+- Release 产物：`build/LingoBar.app` 2.3 MB，arm64；可执行文件 SHA-256 `0cfa15c731abbaff3176c1a20e00b4d89c310667e4d6b25cdf28c3213eb1b97f`。
+- 覆盖率：CoreKit 1806/2277 = 79.31%（目标 ≥80，**BLOCKED**，差 16 行）；TranslationKit 1169/1307 = 89.44%（≥85）；OCRKit 510/541 = 94.27%（≥75）；Provider 679/748 = 90.78%（≥90）；LingoBarApp 908/1587 = 57.21%（无行目标）。
+- CoreKit 未达标原因：ScreenCaptureKit、AX、Carbon/NSEvent、OSLog 等系统适配器在无 GUI/无权限/无真实事件约束下不可执行；未通过排除文件或伪造测试调整数字。
+- 性能基线：OCR 首次进程 23.3 s（一次性模型加载异常，单独记录）；后续冷启动中位数 262.3 ms；热 OCR 30 次中位数 65.1 ms、p95 81.5 ms；Mock 首 token 3.1 ms、完成 4.64 ms；3 Provider 编排中位数 35.02 ms；取消返回 0.069–0.079 ms；峰值 RSS 116.9–126.5 MB；大文本 JSON encode/decode 1.14/0.63 ms。真实网络/热键/AX/截图/GUI 均 NOT RUN。
+- 交付：`scripts/verify.sh`、`docs/BUILD.md`、`docs/TEST_REPORT.md`、`docs/COVERAGE_REPORT.md`、`docs/PERFORMANCE_BASELINE.md`、`Sources/PerformanceProbe/`、新增覆盖率测试。

@@ -10,7 +10,8 @@ let package = Package(
         .library(name: "CoreKit", targets: ["CoreKit"]),
         .library(name: "TranslationKit", targets: ["TranslationKit"]),
         .library(name: "OCRKit", targets: ["OCRKit"]),
-        .executable(name: "LingoBar", targets: ["LingoBarApp"])
+        .executable(name: "LingoBar", targets: ["LingoBarApp"]),
+        .executable(name: "lingobar-perf", targets: ["PerformanceProbe"])
     ],
     targets: [
         .target(
@@ -29,6 +30,11 @@ let package = Package(
             name: "LingoBarApp",
             dependencies: ["CoreKit", "OCRKit", "TranslationKit"],
             path: "Sources/LingoBarApp"
+        ),
+        .executableTarget(
+            name: "PerformanceProbe",
+            dependencies: ["CoreKit", "OCRKit", "TranslationKit"],
+            path: "Sources/PerformanceProbe"
         ),
         .testTarget(
             name: "CoreKitTests",

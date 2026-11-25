@@ -56,3 +56,6 @@ secrets.local.*
 tmp/
 TestResults/
 coverage/
+
+# ad-hoc validation scratch dirs
+.build-*/
