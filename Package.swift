@@ -55,6 +55,11 @@ let package = Package(
             name: "OCRKitTests",
             dependencies: ["OCRKit", "CoreKit"],
             path: "Tests/OCRKitTests"
+        ),
+        .testTarget(
+            name: "AcceptanceTests",
+            dependencies: ["CoreKit", "TranslationKit", "OCRKit", "LingoBarApp"],
+            path: "Tests/AcceptanceTests"
         )
     ],
     swiftLanguageModes: [.v6]

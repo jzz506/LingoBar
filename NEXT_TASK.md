@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-013 / 2026-11-25
-状态：`P0-001` 至 `P0-013` 已完成；P0-013 的测试、Release、性能与文档交付完成，但 CoreKit 覆盖率 79.31% < 80%，该项验收为 BLOCKED；`P0-014` 待单独批准。
+版本：Phase 0.1 / P0-014 / 2026-11-25
+状态：`P0-001` 至 `P0-014` 已执行；P0-013 的 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED；P0-014 的 17 个验收测试与全量 323 tests 通过，但产品级 App 接线缺失，P0-014 验收为 BLOCKED。下一项不是 P1，而是先完成产品接线与人工 GUI 验收。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -231,7 +231,7 @@ P0-014 P0 验收与人工 GUI 清单
   - 性能报告分别列出 `hotkey_to_panel_visible`、`selection_acquisition`、`provider_first_token`、`provider_completion`、`ocr_total`，至少 5 次采样；不得只报目标值。
 - 依赖：P0-001–P0-012。
 
-### P0-014 P0 验收
+### P0-014 P0 验收（已执行；产品级 BLOCKED）
 
 - 目标：按 [TEST_PLAN.md](TEST_PLAN.md) 执行自动验收；整理人工 GUI 清单。
 - 验收：
@@ -239,6 +239,13 @@ P0-014 P0 验收与人工 GUI 清单
   - 历史默认关闭时，数据库不出现原文/译文记录。
   - 无崩溃、无密钥泄漏、单服务失败可恢复。
   - 人工清单待用户逐项批准，未批准项全部标 `NOT RUN`，不得标记通过。
+- 执行结果（2026-11-25）：
+  - 新增 `Tests/AcceptanceTests/` 17 个测试；四条数据链路通过；全量 **323 tests passed**；`scripts/verify.sh` 退出 0。
+  - 产品级 **BLOCKED**：App 未实例化 `SelectionReader`/`TranslationOrchestrator`/`ScreenCapturing`/`FloatingPanelController`，`OCRPanelCoordinator` 未被 App 使用；无输入视图、截图/划词入口、快捷键接线、真实面板显示。
+  - 真实本地模型 NOT RUN（Ollama 11434 / LM Studio 1234 拒绝连接）；真实 GUI 全部 NOT RUN。
+  - 详见 `docs/P0_ACCEPTANCE_REPORT.md` 与 `docs/GUI_ACCEPTANCE_CHECKLIST.md`。
+  - P0-013 覆盖率 BLOCKED 保留（79.31% < 80%），未降阈值、未排除系统适配器、未伪造。
+- 后续建议：先实现 App composition root、输入视图、四个入口、快捷键与面板显示，再单独进行人工 GUI 验收；不在 P0-014 内继续编码。
 
 ## 2. P0 之后
 

@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-013 / 2026-11-25
+版本：Phase 0.1 / P0-014 / 2026-11-25
 日期：2026-11-25
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 可构建骨架、P0-002 核心模型/存储/Keychain/脱敏日志、P0-003 快捷键模型/注册管理与录制状态机、P0-004 AX 取词/剪贴板快照/默认关闭回退、P0-005 悬浮面板位置/状态/关闭协调/NSPanel 控制器/离屏视图、P0-006 Provider 协议/注册表/OpenAI-compatible/本地/Mock/HTTP/SSE、P0-007 并行编排、P0-008 Apple Translation 适配器、P0-009 截图/选区坐标与窗口检测基础设施、P0-010 离线 Vision OCR 与基础段落、P0-011 OCR 结果窗口与自动复制、P0-012 菜单栏/设置/权限引导/脱敏日志面板、P0-013 验证脚本/Release/覆盖率/性能基线均已实现；P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项标记 BLOCKED。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）
+结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 至 P0-014 的组件与验证工作已执行。P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项标记 BLOCKED。P0-014 新增 17 个四链路/错误恢复验收测试，全量 323 tests 通过；四条数据链路在组件级为 ENGINEERING VERIFIED，但 App 未把划词、输入、截图、OCR、快捷键与悬浮面板组装成产品级入口，产品验收为 BLOCKED。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
 
 ## 1. 已完成
 
@@ -258,7 +258,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-012 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-013`（测试与构建验证、BUILD.md、性能五指标采样），必须单独实现、测试和提交；不把多个里程碑合并。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
+P0-001 至 P0-014 已执行。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 为 BLOCKED；P0-014 的数据链路测试完成（323 tests），但产品级 App 接线为 BLOCKED。下一步应先完成 composition root、输入视图、划词/截图/OCR/快捷键入口与真实面板显示，再进行人工 GUI 验收；不自动进入 P1。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
 
 ## 6. 完成度自评
 
@@ -410,3 +410,14 @@ P0-001 至 P0-012 已完成。下一项是 [NEXT_TASK.md](NEXT_TASK.md) 的 `P0-
 - CoreKit 未达标原因：ScreenCaptureKit、AX、Carbon/NSEvent、OSLog 等系统适配器在无 GUI/无权限/无真实事件约束下不可执行；未通过排除文件或伪造测试调整数字。
 - 性能基线：OCR 首次进程 23.3 s（一次性模型加载异常，单独记录）；后续冷启动中位数 262.3 ms；热 OCR 30 次中位数 65.1 ms、p95 81.5 ms；Mock 首 token 3.1 ms、完成 4.64 ms；3 Provider 编排中位数 35.02 ms；取消返回 0.069–0.079 ms；峰值 RSS 116.9–126.5 MB；大文本 JSON encode/decode 1.14/0.63 ms。真实网络/热键/AX/截图/GUI 均 NOT RUN。
 - 交付：`scripts/verify.sh`、`docs/BUILD.md`、`docs/TEST_REPORT.md`、`docs/COVERAGE_REPORT.md`、`docs/PERFORMANCE_BASELINE.md`、`Sources/PerformanceProbe/`、新增覆盖率测试。
+
+## 16. P0-014 验收（2026-11-25）
+
+- 分支 `feature/p0-014-acceptance`，基线 `ece48d7`；新增 `Tests/AcceptanceTests/`（3 文件，17 个测试），无产品代码改动。
+- 四条数据链路：Selection（Mock AX→SelectionReader→Provider→PanelState）、Input（文本→Provider→PanelState）、Screenshot Translation（合成屏幕→Mock capture→真实 Vision→Provider→PanelState）、Screenshot OCR（合成屏幕→真实 Vision→ParagraphBuilder→OCRSession→OCRPanelCoordinator→OCRPanelContent→Mock writer）。
+- 异常覆盖：部分成功、全失败、超时、取消、未知配置、空输入/空截图/空 OCR、低置信度、自动复制关闭/写失败、8 路并发、错误脱敏。
+- 结果：验收 17 tests；全量 **323 tests passed**（CoreKit 180 + TranslationKit 93 + OCRKit 33 + Acceptance 17）；`bash scripts/verify.sh` 退出 0；Release `.app` 2.3 MB、arm64、ad-hoc 签名、SHA-256 `0cfa15c731abbaff3176c1a20e00b4d89c310667e4d6b25cdf28c3213eb1b97f`；未启动 App。
+- 真实模型：Ollama 11434、LM Studio 1234 均 connection refused → NOT RUN。
+- **产品级 BLOCKED**：App 未实例化 `SelectionReader`、`TranslationOrchestrator`、`ScreenCapturing`、`FloatingPanelController`；`OCRPanelCoordinator` 未被 App 使用；无输入视图、无截图/划词入口、无快捷键接线、无真实面板显示。测试证明数据契约，不证明用户可用。
+- 交付：`docs/P0_ACCEPTANCE_REPORT.md`、`docs/GUI_ACCEPTANCE_CHECKLIST.md`；GUI 12 项全部 NOT RUN。
+- P0-013 覆盖率 BLOCKED 保留：79.31% < 80%，未降阈值、未排除系统适配器、未伪造。
