@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-014 / 2026-11-25
+版本：Phase 0.1 / P0-015 / 2026-11-25
 日期：2026-11-25
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）
-结论：**十份文档已完成 Phase 0.1 一致性修订；P0-001 至 P0-014 的组件与验证工作已执行。P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项标记 BLOCKED。P0-014 新增 17 个四链路/错误恢复验收测试，全量 323 tests 通过；四条数据链路在组件级为 ENGINEERING VERIFIED，但 App 未把划词、输入、截图、OCR、快捷键与悬浮面板组装成产品级入口，产品验收为 BLOCKED。真实快捷键注册、真实 AX 取词、真实剪贴板回退、真实 NSPanel 显示、真实网络请求、真实截图入口尚未实现；GUI（含设置窗口、菜单栏、权限面板）未真实显示/验收。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）+ P0-015（App Wiring）
+结论：**P0-001 至 P0-015 已执行。P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项仍为 BLOCKED。P0-014 证明四条组件级数据链路可运行但 App 未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗与选区覆盖层，把四条链路接到统一入口。全量 338 tests 通过，四条链路达到 APP-LEVEL ENGINEERING VERIFIED；但生产 Provider 配置只读、无启用 Provider，真实菜单栏/输入窗/选区/权限/截图/快捷键/剪贴板/GUI 均 NOT RUN，产品级验收继续 BLOCKED。**
 
 ## 1. 已完成
 
@@ -215,6 +215,15 @@
 - 构建：`swift build` 通过；`bash scripts/build-app.sh` 产出 **2.3M** `build/LingoBar.app`，Info.plist lint、arm64、ad-hoc codesign 通过；未启动 App、未显示设置窗口/菜单栏/权限弹窗、未触碰真实剪贴板。
 - **未验证**：真实 NSStatusItem 在菜单栏显示/隐藏、菜单项点击、设置窗口打开与交互、权限面板真实授权状态变化、系统设置跳转、日志面板真实导出面板；均为 `USER GUI VERIFIED — NOT RUN`。自动化/Automation 权限为 `.unknown`；未实现通知、插件、历史/收藏 UI。
 
+### 1.18 P0-015 App Composition Root 与四条链路接线（2026-11-25）
+
+- 新增 `AppComposition`（唯一生产依赖图/生命周期）、`AppDependencies`（系统边界协议与注入容器）、`AppWorkflowCoordinator`（selection/input/screenshot translation/screenshot OCR）、`AppActionDispatcher`（菜单与快捷键统一分发）、`InputTranslationPanelController`（真实文本输入窗）、`AppKitSelectionOverlay`（NSScreen 选区覆盖层）。
+- 生产图使用真实 `SelectionReader`、`SystemScreenCaptureService`、`VisionOCRProvider`、`SystemOCRTextWriter`；注册 Mock/Ollama/LM Studio 配置，但生产默认禁用 Mock 与本地预设，不静默展示假翻译。
+- `main.swift` 改为持有 composition root；启动仅装主菜单/菜单栏，不注册真实快捷键、不申请权限、不启动截图、不创建面板。
+- `Tests/CoreKitTests/AppWorkflowTests.swift` 15 个 App 级测试：四条链路从 action dispatcher 开始；空输入、无 Provider、AX 拒绝、取消、关闭、latest-request-wins、8 命令接线、生产图懒启动、Fake registrar 分发。
+- 全量 338 tests；`scripts/verify.sh` 通过；Release 2.9MB、arm64、ad-hoc 签名、SHA-256 `d2e086d9...`。
+- 结论：四条链路 APP-LEVEL ENGINEERING VERIFIED；但生产 Provider 配置只读，实际用户会看到 “No translation provider is enabled”，且所有真实 GUI 未运行，产品级仍 BLOCKED。
+
 ## 2. 未验证 / 待决策
 
 | 项 | 状态 | 说明 |
@@ -258,7 +267,7 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-014 已执行。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 为 BLOCKED；P0-014 的数据链路测试完成（323 tests），但产品级 App 接线为 BLOCKED。下一步应先完成 composition root、输入视图、划词/截图/OCR/快捷键入口与真实面板显示，再进行人工 GUI 验收；不自动进入 P1。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
+P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 为 BLOCKED；P0-014 的数据链路测试完成但 App 未接线；P0-015 已把四条链路接入 composition root 与 action dispatcher，338 tests、四条链路 APP-LEVEL ENGINEERING VERIFIED。剩余产品级阻塞：生产 Provider 配置只读且无启用 Provider；菜单栏/设置/输入窗/选区覆盖层/NSPanel/权限/截图/快捷键/剪贴板均未真实 GUI 验证。下一步应实现 Provider 配置与启用流程，然后在单独授权下做人工 GUI 验收；不自动进入 P1。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
 
 ## 6. 完成度自评
 
@@ -270,7 +279,7 @@ P0-001 至 P0-014 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 | 架构与关键 API 可行性验证 | 完成（编译探针；运行期待 P0） |
 | 优先级与依赖清晰 | 完成（P0–P3 + 依赖图） |
 | 风险与未解决问题明确 | 完成（风险登记册） |
-| 可直接进入 P0 的任务拆分 | 完成（P0-001–P0-014） |
+| 可直接进入 P0 的任务拆分 | 完成（P0-001–P0-015） |
 
 ### Phase 0.1 修订验收
 
@@ -291,7 +300,7 @@ P0-001 至 P0-014 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 十份文件齐全：README、PROJECT_ROADMAP、PRD、FEATURE_MATRIX、TECHNICAL_DESIGN、PROVIDER_COMPATIBILITY、RISK_REGISTER、TEST_PLAN、CURRENT_STATUS、NEXT_TASK。
 - 功能矩阵：96 个唯一 ID；模块计数 24+18+5+7+4+14+10+8+6=96；阶段计数 33+43+19+1=96。
 - 风险登记册：28 条（R-01–R-28），含触发即停条件。
-- P0 任务：P0-001–P0-014，共 14 项，含依赖与验收标准。
+- P0 任务：P0-001–P0-015，共 15 项，含依赖与验收标准。
 - 内部 Markdown 链接检查：0 个断链。
 - 本阶段未启动 GUI、未模拟键鼠、未修改系统快捷键、未自动申请权限、未调用付费 API。
 
@@ -421,3 +430,11 @@ P0-001 至 P0-014 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - **产品级 BLOCKED**：App 未实例化 `SelectionReader`、`TranslationOrchestrator`、`ScreenCapturing`、`FloatingPanelController`；`OCRPanelCoordinator` 未被 App 使用；无输入视图、无截图/划词入口、无快捷键接线、无真实面板显示。测试证明数据契约，不证明用户可用。
 - 交付：`docs/P0_ACCEPTANCE_REPORT.md`、`docs/GUI_ACCEPTANCE_CHECKLIST.md`；GUI 12 项全部 NOT RUN。
 - P0-013 覆盖率 BLOCKED 保留：79.31% < 80%，未降阈值、未排除系统适配器、未伪造。
+
+## 17. P0-015 App 接线（2026-11-25）
+
+- 交付：`AppComposition`、`AppDependencies`、`AppWorkflowCoordinator`、`AppActionDispatcher`、`InputTranslationPanelController`、`AppKitSelectionOverlay`；`main.swift` 持有 composition root；8 个菜单命令全部接线。
+- 安全：生产图不注册真实 Carbon 热键（`NoopHotkeyRegistrar`），不申请权限、不启动截图、不显示面板；Mock 在生产配置中禁用，本地 preset 默认禁用。
+- 测试：`AppWorkflowTests` 15 个；全量 **338 tests passed**（CoreKit 195 + TranslationKit 93 + OCRKit 33 + Acceptance 17）；`bash scripts/verify.sh` 退出 0；Release `.app` **2.9 MB**、arm64、Info.plist、ad-hoc 签名、SHA-256 `d2e086d9b50703282e43e99fa661a08308797281f5b8b2927452e19d2098fd13`。
+- 四条链路：Selection Translation、Input Translation、Screenshot Translation、Screenshot OCR 均有 App 入口→依赖→Provider/OCR→面板的集成证据，判定 **APP-LEVEL ENGINEERING VERIFIED 4/4**。
+- 未验证/阻塞：生产 Provider 配置页只读，无启用 Provider，真实用户翻译会提示 `No translation provider is enabled`；菜单栏、设置窗、输入窗、选区覆盖层、NSPanel、权限、真实截图/AX/快捷键/剪贴板均 **USER GUI VERIFIED NOT RUN**，产品级仍 **BLOCKED**。P0-013 CoreKit 79.31% BLOCKED 保留。

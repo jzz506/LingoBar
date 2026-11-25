@@ -94,12 +94,9 @@ struct TranslationView: View {
                 .foregroundStyle(.secondary)
             Text("No translation yet")
                 .font(.headline)
-            Text("Select text and use a shortcut to open this panel.")
+            Text("Select text, then use the menu bar or a configured shortcut.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("P0-005 uses injected preview data; no provider is connected.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
