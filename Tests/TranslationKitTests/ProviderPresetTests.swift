@@ -8,7 +8,7 @@ struct ProviderPresetTests {
     @Test("first run enables only Mock and keeps local presets disabled")
     func firstRunDefaults() {
         let presets = ProviderPresets.firstRun()
-        #expect(presets.map(\.id) == ["mock", "ollama", "lmstudio"])
+        #expect(presets.map(\.id) == ["mock", "ollama", "lmstudio", "alibaba", "commandcode"])
         #expect(presets.filter(\.isEnabled).map(\.id) == ["mock"])
         #expect(presets.first { $0.id == "ollama" }?.baseURL?.absoluteString == "http://localhost:11434/v1")
         #expect(presets.first { $0.id == "lmstudio" }?.baseURL?.absoluteString == "http://localhost:1234/v1")

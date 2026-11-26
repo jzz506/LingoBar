@@ -112,43 +112,190 @@ private struct GeneralSettingsView: View {
 
 private struct ProvidersSettingsView: View {
     @ObservedObject var model: SettingsModel
-    private let providers = ProviderPresets.firstRun()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Configured providers")
+                Text("Providers")
                     .font(.headline)
-                Text("Provider editing, API keys and model selection are P1. This list is read-only and never contacts a provider.")
+                Text("API keys are stored only in Keychain. Configuration, model IDs and endpoints are stored without secrets. Nothing here contacts a provider until you press Refresh or Test.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                ForEach(providers, id: \.id) { provider in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(provider.name).font(.body.bold())
-                            Spacer()
-                            Text(provider.isEnabled ? "Enabled" : "Disabled")
-                                .font(.caption.bold())
-                                .foregroundColor(provider.isEnabled ? .green : .secondary)
-                        }
-                        Text(provider.baseURL?.absoluteString ?? "Built-in / no endpoint")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                        Text("Model: \(provider.model ?? "not selected")")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(10)
-                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+                ForEach(model.providerConfigurations) { provider in
+                    ProviderSettingsCard(model: model, providerID: provider.id)
                 }
 
-                Text("Remote providers and credentials are intentionally absent from this build.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if let error = model.saveError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                }
             }
             .padding(.vertical, 4)
         }
+    }
+}
+
+private struct ProviderSettingsCard: View {
+    @ObservedObject var model: SettingsModel
+    let providerID: String
+
+    private var provider: ProviderConfig? { model.provider(id: providerID) }
+    private var isAlibaba: Bool { provider?.options["providerType"] == AlibabaModelStudioProvider.providerID }
+    private var isCommandCode: Bool { provider?.options["providerType"] == CommandCodeProvider.providerID }
+    private var isDefault: Bool { model.providerConfigurations.contains { $0.id == providerID } && model.settings.defaultProviderID == providerID }
+
+    var body: some View {
+        if let provider {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Toggle("", isOn: enabledBinding).labelsHidden()
+                    Text(provider.name).font(.body.bold())
+                    Spacer()
+                    if provider.isEnabled {
+                        if isDefault {
+                            Text("Default").font(.caption.bold()).foregroundStyle(.blue)
+                        } else {
+                            Button("Set Default") { model.setDefaultProviderID(provider.id) }
+                                .font(.caption)
+                        }
+                    }
+                    Text(provider.isEnabled ? "Enabled" : "Disabled")
+                        .font(.caption.bold())
+                        .foregroundStyle(provider.isEnabled ? .green : .secondary)
+                }
+
+                TextField("Endpoint", text: baseURLBinding)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption.monospaced())
+
+                if isAlibaba {
+                    HStack {
+                        Picker("Region", selection: alibabaRegionBinding) {
+                            ForEach(AlibabaModelStudioRegion.allCases, id: \.self) { region in
+                                Text(region.displayName).tag(region)
+                            }
+                        }
+                        .frame(maxWidth: 240)
+                        TextField("Workspace ID (optional)", text: workspaceBinding)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    Text("Endpoint and API key must be from the same region. Beijing uses cn-beijing.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                if isCommandCode {
+                    Picker("API format", selection: commandCodeFormatBinding) {
+                        ForEach(ProviderAPIFormat.allCases, id: \.self) { format in
+                            Text(format.displayName).tag(format)
+                        }
+                    }
+                    .frame(maxWidth: 260)
+                    Text("Automatic selects Messages for Claude/Anthropic models and Chat Completions for the rest. Unknown metadata is rejected, never silently downgraded.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack {
+                    if model.isAPIKeyVisible(provider.id) {
+                        TextField("API key", text: apiKeyDraftBinding)
+                            .textFieldStyle(.roundedBorder)
+                    } else {
+                        SecureField("API key", text: apiKeyDraftBinding)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    Button(model.isAPIKeyVisible(provider.id) ? "Hide" : "Show") {
+                        model.toggleAPIKeyVisibility(provider.id)
+                    }
+                    Button("Save Key") { model.saveAPIKey(provider.id) }
+                        .disabled((model.apiKeyDrafts[provider.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Remove Key") { model.removeAPIKey(provider.id) }
+                        .disabled(!model.hasAPIKey(for: provider.id))
+                }
+                Text(model.hasAPIKey(for: provider.id) ? "A key is stored in Keychain." : "No key stored. Remote calls will fail with a typed credential error.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+
+                HStack {
+                    TextField("Model ID", text: modelBinding)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
+                    Button("Refresh") {
+                        Task { await model.refreshModels(for: provider.id) }
+                    }
+                    .disabled(model.busyProviderID == provider.id)
+                    Button("Test") {
+                        Task { await model.testConnection(for: provider.id) }
+                    }
+                    .disabled(model.busyProviderID == provider.id)
+                }
+
+                if let models = model.providerModels[provider.id], !models.isEmpty {
+                    Picker("Available models", selection: modelBinding) {
+                        Text("Manual / not selected").tag("")
+                        ForEach(models) { item in
+                            Text(item.displayName).tag(item.id)
+                        }
+                    }
+                    .frame(maxWidth: 420)
+                }
+
+                if let status = model.status(for: provider.id) {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(10)
+            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+        }
+    }
+
+    private var enabledBinding: Binding<Bool> {
+        Binding(get: { provider?.isEnabled ?? false },
+                set: { model.setProviderEnabled(providerID, $0) })
+    }
+
+    private var baseURLBinding: Binding<String> {
+        Binding(get: { provider?.baseURL?.absoluteString ?? "" },
+                set: { model.setProviderBaseURL(providerID, value: $0) })
+    }
+
+    private var modelBinding: Binding<String> {
+        Binding(get: { provider?.model ?? "" },
+                set: { model.setProviderModel(providerID, model: $0) })
+    }
+
+    private var apiKeyDraftBinding: Binding<String> {
+        Binding(get: { model.apiKeyDrafts[providerID] ?? "" },
+                set: { model.apiKeyDrafts[providerID] = $0 })
+    }
+
+    private var alibabaRegionBinding: Binding<AlibabaModelStudioRegion> {
+        Binding(get: { provider.map(model.alibabaRegion(for:)) ?? .singapore },
+                set: { region in
+                    model.applyAlibabaRegion(
+                        providerID: providerID,
+                        region: region,
+                        workspaceID: provider.map(model.workspaceID(for:)) ?? ""
+                    )
+                })
+    }
+
+    private var workspaceBinding: Binding<String> {
+        Binding(get: { provider.map(model.workspaceID(for:)) ?? "" },
+                set: { workspace in
+                    model.applyAlibabaRegion(
+                        providerID: providerID,
+                        region: provider.map(model.alibabaRegion(for:)) ?? .singapore,
+                        workspaceID: workspace
+                    )
+                })
+    }
+
+    private var commandCodeFormatBinding: Binding<ProviderAPIFormat> {
+        Binding(get: { provider.map(model.commandCodeFormat(for:)) ?? .automatic },
+                set: { model.setProviderOption(providerID, key: "apiFormat", value: $0.rawValue) })
     }
 }
 

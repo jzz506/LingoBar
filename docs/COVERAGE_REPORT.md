@@ -60,3 +60,20 @@ transports/sessions and make no network calls.
 The appropriate next step is either a user-approved GUI/permission test session
 for the system adapters, or an explicit decision to change the CoreKit target.
 Neither is taken in P0-013.
+
+## P0-016 update (2026-11-26)
+
+P0-016 adds two Provider adapters and settings/config code, so the denominator
+changed. Re-measured with the same lcov union method on 381 tests:
+
+| Module | Covered / Lines | Line coverage | Target | Status |
+|---|---:|---:|---:|---|
+| CoreKit | 1935 / 2454 | **78.85%** | ≥80% | **NOT MET** |
+| TranslationKit | 2395 / 2652 | **90.31%** | ≥85% | MET |
+| OCRKit | 577 / 610 | **94.59%** | ≥75% | MET |
+| LingoBarApp | 2466 / 4374 | 56.38% | no line target | INFO |
+| Provider files | 1737 / 1919 | **90.52%** | ≥90% | MET |
+
+CoreKit remains **BLOCKED**; the same system adapters account for the gap. No
+files were excluded, no threshold was lowered, and no Mock was counted as a
+production adapter. P0-016 did not claim CoreKit acceptance.

@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-015 / 2026-11-25
-日期：2026-11-25
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）+ P0-015（App Wiring）
-结论：**P0-001 至 P0-015 已执行。P0-013 的 CoreKit 覆盖率 79.31% < 80%，该项仍为 BLOCKED。P0-014 证明四条组件级数据链路可运行但 App 未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗与选区覆盖层，把四条链路接到统一入口。全量 338 tests 通过，四条链路达到 APP-LEVEL ENGINEERING VERIFIED；但生产 Provider 配置只读、无启用 Provider，真实菜单栏/输入窗/选区/权限/截图/快捷键/剪贴板/GUI 均 NOT RUN，产品级验收继续 BLOCKED。**
+版本：Phase 0.1 / P0-016 / 2026-11-26
+日期：2026-11-26
+阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）+ P0-015（App Wiring）+ P0-016（Two Providers）
+结论：**P0-001 至 P0-016 已执行。P0-013 的 CoreKit 覆盖率 78.85% < 80%，该项仍为 BLOCKED。P0-015 把四条链路接到统一 App 入口；P0-016 接入阿里云百炼与 Command Code，完成可编辑 Provider 配置、Keychain、模型目录、默认路由和设置 UI。全量 381 tests 通过，四条链路保持 APP-LEVEL ENGINEERING VERIFIED；但真实 Provider 请求、真实菜单栏/输入窗/选区/权限/截图/快捷键/剪贴板/GUI 均 NOT RUN，产品级验收继续 BLOCKED。**
 
 ## 1. 已完成
 
@@ -438,3 +438,15 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 测试：`AppWorkflowTests` 15 个；全量 **338 tests passed**（CoreKit 195 + TranslationKit 93 + OCRKit 33 + Acceptance 17）；`bash scripts/verify.sh` 退出 0；Release `.app` **2.9 MB**、arm64、Info.plist、ad-hoc 签名、SHA-256 `d2e086d9b50703282e43e99fa661a08308797281f5b8b2927452e19d2098fd13`。
 - 四条链路：Selection Translation、Input Translation、Screenshot Translation、Screenshot OCR 均有 App 入口→依赖→Provider/OCR→面板的集成证据，判定 **APP-LEVEL ENGINEERING VERIFIED 4/4**。
 - 未验证/阻塞：生产 Provider 配置页只读，无启用 Provider，真实用户翻译会提示 `No translation provider is enabled`；菜单栏、设置窗、输入窗、选区覆盖层、NSPanel、权限、真实截图/AX/快捷键/剪贴板均 **USER GUI VERIFIED NOT RUN**，产品级仍 **BLOCKED**。P0-013 CoreKit 79.31% BLOCKED 保留。
+
+## 18. P0-016 两个正式 Provider（2026-11-26）
+
+- 分支：`feature/p0-016-two-providers`，基于 P0-015 HEAD `5ae58f6`。
+- 新增：阿里云百炼（五个地域、Workspace/legacy Endpoint、OpenAI-compatible、官方 `/api/v1/models` 分页目录、Bearer）；Command Code（`/provider/v1`、OpenAI `/chat/completions` 与 Anthropic `/messages` 双路由、`/models?view=client` 宽容目录、未知模型拒绝静默降级）；`AnthropicCompatibleProvider`；`ProviderModels`/`DefaultProviderCatalogService`；`ProviderCredentialEditing` + Keychain upsert/delete。
+- 配置：`AppSettings.providerConfigurations/defaultProviderID`；Provider 卡片支持独立启停、默认、Endpoint、地域/Workspace、API 格式、Key 保存/显示/删除、模型 Picker/手动 ID、刷新目录、连接测试。Key 仅 Keychain；草稿不持久化。
+- 路由：`AppWorkflowCoordinator.translate` 读取持久化配置；若默认 Provider 已启用则只路由它，否则保留 P0-007 并行策略；四条 App 链路不变。
+- 测试：**381 passed，0 failed**（CoreKit 206 + TranslationKit 125 + OCRKit 33 + Acceptance 17）；覆盖阿里云五地域/Endpoint/目录/跨区 401、Command Code 双协议/未知模型/Anthropic SSE、Key 隔离、独立启停、默认路由、错误/超时/取消。
+- 覆盖率：CoreKit 1935/2454 = **78.85%**（目标 80，BLOCKED）；TranslationKit 2395/2652 = 90.31%；Provider 1737/1919 = 90.52%；OCRKit 577/610 = 94.59%；LingoBarApp 2466/4374 = 56.38%（无行目标）。未排除文件、未降门槛、未伪造。
+- 构建：`bash scripts/verify.sh` 通过；Release `.app` 约 3.4 MB、arm64、plist、ad-hoc 签名通过；可执行文件 SHA-256 `49f1c3e98ecb445fa1d578be7da527b72e307abb6edf2a385f37e8ae1e846842`。
+- 未验证/阻塞：真实阿里云/Command Code 请求、真实 Key、计费/额度、真实流式渲染、菜单栏/设置窗/GUI 均 **NOT RUN**；Command Code Anthropic SSE 精确 schema 与模型目录字段为 **UNVERIFIED**；CoreKit 80% 仍 **BLOCKED**。
+- 交付：`docs/PROVIDER_API_REFERENCE.md`、`docs/PROVIDER_IMPLEMENTATION_REPORT.md`、`docs/P0-016_TEST_REPORT.md`；README/CURRENT/NEXT 已同步。

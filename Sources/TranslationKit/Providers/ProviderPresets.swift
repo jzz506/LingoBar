@@ -36,6 +36,32 @@ public enum ProviderPresets {
                 options: ["providerType": LocalProviderService.lmstudio.rawValue],
                 isEnabled: false,
                 sortOrder: 20
+            ),
+            ProviderConfig(
+                id: AlibabaModelStudioProvider.providerID,
+                kind: .translation,
+                name: "Alibaba Cloud Model Studio",
+                baseURL: AlibabaModelStudioRegion.singapore.baseURL(workspaceID: nil),
+                model: nil,
+                options: [
+                    "providerType": AlibabaModelStudioProvider.providerID,
+                    "region": AlibabaModelStudioRegion.singapore.rawValue
+                ],
+                isEnabled: false,
+                sortOrder: 30
+            ),
+            ProviderConfig(
+                id: CommandCodeProvider.providerID,
+                kind: .translation,
+                name: "Command Code",
+                baseURL: CommandCodeProvider.defaultBaseURL,
+                model: nil,
+                options: [
+                    "providerType": CommandCodeProvider.providerID,
+                    "apiFormat": ProviderAPIFormat.automatic.rawValue
+                ],
+                isEnabled: false,
+                sortOrder: 40
             )
         ]
     }

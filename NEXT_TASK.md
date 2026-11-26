@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-015 / 2026-11-25
-状态：`P0-001` 至 `P0-015` 已执行；P0-013 的 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED；P0-014 证明四条数据链路可运行但 App 未接线；P0-015 已建立 composition root 并接通四条 App 链路，338 tests 通过，四条链路 APP-LEVEL ENGINEERING VERIFIED。生产 Provider 配置仍只读，真实 GUI 全部 NOT RUN，产品级验收保持 BLOCKED。下一项不是 P1，而是先实现 Provider 配置启用流程并在单独授权下做人工 GUI 验收。
+版本：Phase 0.1 / P0-016 / 2026-11-26
+状态：`P0-001` 至 `P0-016` 已执行；P0-013 的 CoreKit 覆盖率 78.85% < 80%，保持 BLOCKED；P0-015 已建立 composition root 并接通四条 App 链路；P0-016 接入阿里云百炼与 Command Code，完成可编辑配置、Keychain、模型目录、默认路由与设置 UI，381 tests 通过。真实 Provider 请求、真实 GUI 全部 NOT RUN，产品级验收保持 BLOCKED。下一项是人工 GUI 验收与真实 Provider 条件验证，不是自动进入 P1。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -258,6 +258,16 @@ P0-015 App Composition Root 与四条链路接线
 - 安全：生产图使用真实系统适配器，但 `NoopHotkeyRegistrar` 阻止 Carbon 注册；Mock 在生产配置禁用；测试全部 Fake/Mock。
 - 验证：338 tests（CoreKit 195 + TranslationKit 93 + OCRKit 33 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release `.app` 2.9MB、arm64、ad-hoc 签名、SHA-256 `d2e086d9...`。
 - 结论：四条链路 APP-LEVEL ENGINEERING VERIFIED；生产 Provider 配置只读、无启用 Provider，真实 GUI 全部 NOT RUN，产品级 BLOCKED。不得宣称最终验收完成。
+
+## 1.6 P0-016 两个正式 Provider
+
+- 分支：`feature/p0-016-two-providers`，基于 P0-015 HEAD `5ae58f6`。
+- 产物：`Sources/TranslationKit/Providers/{ProviderModels,AnthropicCompatibleProvider,AlibabaModelStudioProvider,CommandCodeProvider}.swift`；`ProviderCredentialEditing`；`AppSettings.providerConfigurations/defaultProviderID`；`SettingsModel`/`SettingsView` 可编辑 Provider 卡片；`AppComposition` 注册；默认 Provider 路由。
+- 接口：阿里云百炼 OpenAI-compatible + 官方 `/api/v1/models`；Command Code `/provider/v1` 的 OpenAI/Anthropic 双路由 + `/models?view=client`。详见 `docs/PROVIDER_API_REFERENCE.md`。
+- 安全：Key 仅 Keychain；草稿不持久化；Endpoint 仅 HTTPS（loopback 例外）；未知模型不静默切换协议；测试只用合成 Key 与注入 transport。
+- 验证：381 tests；Release `.app` 3.4MB、arm64、ad-hoc 签名、SHA-256 `49f1c3e9...`；CoreKit 78.85% 仍 BLOCKED；Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59%。
+- 未验证：真实 API/Key、真实流式渲染、真实 GUI；Command Code Anthropic SSE 与模型目录 schema 标 UNVERIFIED。
+- 结论：两 Provider ENGINEERING VERIFIED；真实用户旅程仍 NOT RUN，产品级 BLOCKED。
 
 ## 2. P0 之后
 

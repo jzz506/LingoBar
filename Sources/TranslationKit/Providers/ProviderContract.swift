@@ -128,8 +128,13 @@ public protocol ProviderCredentialStore: Sendable {
     func apiKey(for providerID: String) throws -> String?
 }
 
+/// Settings-only write boundary. Read-only provider adapters never need it.
+public protocol ProviderCredentialEditing: ProviderCredentialStore {
+    func setAPIKey(_ key: String?, for providerID: String) throws
+}
+
 /// Production credential lookup. Construction does not read the Keychain.
-public struct KeychainProviderCredentialStore: ProviderCredentialStore {
+public struct KeychainProviderCredentialStore: ProviderCredentialEditing {
     private let keychain: KeychainStore
     private let account: @Sendable (String) -> String
 
@@ -144,10 +149,25 @@ public struct KeychainProviderCredentialStore: ProviderCredentialStore {
     public func apiKey(for providerID: String) throws -> String? {
         try keychain.get(account: account(providerID))
     }
+
+    public func setAPIKey(_ key: String?, for providerID: String) throws {
+        let accountName = account(providerID)
+        guard let key, !key.isEmpty else {
+            if try keychain.get(account: accountName) != nil {
+                try keychain.delete(account: accountName)
+            }
+            return
+        }
+        if try keychain.get(account: accountName) == nil {
+            try keychain.set(key, account: accountName)
+        } else {
+            try keychain.update(key, account: accountName)
+        }
+    }
 }
 
 /// Test/offline credential store. Values stay in memory only.
-public final class InMemoryProviderCredentialStore: ProviderCredentialStore, @unchecked Sendable {
+public final class InMemoryProviderCredentialStore: ProviderCredentialEditing, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: String]
 
@@ -165,6 +185,10 @@ public final class InMemoryProviderCredentialStore: ProviderCredentialStore, @un
         lock.lock()
         defer { lock.unlock() }
         values[providerID] = key
+    }
+
+    public func setAPIKey(_ key: String?, for providerID: String) throws {
+        set(key, for: providerID)
     }
 }
 

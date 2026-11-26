@@ -1,10 +1,10 @@
 # LingoBar
 
-> 版本：Phase 0.1 / P0-015 / 2026-11-25
+> 版本：Phase 0.1 / P0-016 / 2026-11-26
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-012 的骨架、核心基础设施、快捷键、取词、面板、Provider、编排、Apple Translation、截图坐标、Vision OCR、OCR 面板、菜单栏/设置/权限/日志均已实现；P0-013 完成 306 项验证与 Release 构建，但 CoreKit 覆盖率 79.31% < 80%，如实记为 BLOCKED；P0-014 的 17 个验收测试证明四条数据链路可运行，但 App 产品入口为 0/4；P0-015 已建立 App Composition Root，把划词、输入、截图翻译、截图 OCR 四条链路接到 App action dispatcher，当前全量 338 tests 通过、四条链路均为 APP-LEVEL ENGINEERING VERIFIED，但生产环境尚无 Provider 配置入口，且真实 GUI 全部 NOT RUN，因此产品级验收仍为 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-012 的骨架、核心基础设施、快捷键、取词、面板、Provider、编排、Apple Translation、截图坐标、Vision OCR、OCR 面板、菜单栏/设置/权限/日志均已实现；P0-013 完成验证与 Release 构建，但 CoreKit 覆盖率 78.85% < 80%，如实记为 BLOCKED；P0-014 的 17 个验收测试证明四条数据链路可运行；P0-015 建立 App Composition Root，把划词、输入、截图翻译、截图 OCR 四条链路接到 App action dispatcher；P0-016 新增阿里云百炼与 Command Code 两个正式 Provider，完成配置、Keychain、模型选择、默认路由与设置 UI。当前全量 381 tests 通过，四条链路保持 APP-LEVEL ENGINEERING VERIFIED；真实 API、真实 GUI、真实权限与真实截图仍全部 NOT RUN，因此产品级验收仍为 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,7 +20,7 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 完成了跨文档一致性修订。P0-001 建立最小可构建 SwiftPM 骨架；P0-002 加入模型、SQLite、Keychain 与脱敏日志；P0-003 加入快捷键模型/注册管理/录制状态机；P0-004 加入 AX 取词与默认关闭的剪贴板回退；P0-005 加入位置计算、面板状态与 NSPanel 控制器；P0-006 引入 TranslationKit 与 Provider 适配器/HTTP/SSE；P0-007 加入并行编排、独立超时与取消；P0-008 加入 Apple Translation 适配器；P0-009 加入屏幕坐标、选区状态机与 ScreenCaptureKit 服务；P0-010 引入 OCRKit 与 Vision OCR/基础段落；P0-011 加入 OCR 结果窗口与自动复制；P0-012 加入菜单栏、设置、只读权限与脱敏日志；P0-013 完成验证脚本、Release 构建与性能基线；P0-014 用 17 个验收测试证明四条数据链路可运行，但 App 尚未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗、选区覆盖层与 App 级测试，把四条链路从菜单/快捷键目标统一组装起来。
+Phase 0.1 完成了跨文档一致性修订。P0-001 建立最小可构建 SwiftPM 骨架；P0-002 加入模型、SQLite、Keychain 与脱敏日志；P0-003 加入快捷键模型/注册管理/录制状态机；P0-004 加入 AX 取词与默认关闭的剪贴板回退；P0-005 加入位置计算、面板状态与 NSPanel 控制器；P0-006 引入 TranslationKit 与 Provider 适配器/HTTP/SSE；P0-007 加入并行编排、独立超时与取消；P0-008 加入 Apple Translation 适配器；P0-009 加入屏幕坐标、选区状态机与 ScreenCaptureKit 服务；P0-010 引入 OCRKit 与 Vision OCR/基础段落；P0-011 加入 OCR 结果窗口与自动复制；P0-012 加入菜单栏、设置、只读权限与脱敏日志；P0-013 完成验证脚本、Release 构建与性能基线；P0-014 用 17 个验收测试证明四条数据链路可运行，但 App 尚未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗、选区覆盖层与 App 级测试，把四条链路从菜单/快捷键目标统一组装起来；P0-016 接入阿里云百炼与 Command Code，新增 Provider 目录、Anthropic Messages 适配器、Keychain 编辑、设置卡片与默认 Provider 路由。
 
 ```text
 Package.swift
@@ -42,7 +42,11 @@ Sources/CoreKit/UI/PanelPositioner.swift   # 多屏/鼠标/边缘夹取的位置
 Sources/CoreKit/UI/PanelState.swift        # 可见性、钉住、宽度、字号、键盘命令
 Sources/CoreKit/UI/PanelInteraction.swift  # 可注入的关闭事件与协调器
 Sources/OCRKit/                           # Vision OCR、bbox 归一化、基础段落、OCRSession、CER/WER/IoU
-Sources/TranslationKit/Providers/          # TranslationProvider、Mock、OpenAI-compatible、Ollama/LM Studio、Apple Translation
+Sources/TranslationKit/Providers/          # TranslationProvider、Mock、OpenAI-compatible、Ollama/LM Studio、Apple Translation、Alibaba、Command Code
+Sources/TranslationKit/Providers/ProviderModels.swift # 模型目录、API 格式、目录错误
+Sources/TranslationKit/Providers/AnthropicCompatibleProvider.swift # Anthropic Messages（非流式/SSE）
+Sources/TranslationKit/Providers/AlibabaModelStudioProvider.swift # 百炼地域/Endpoint/模型目录
+Sources/TranslationKit/Providers/CommandCodeProvider.swift # OpenAI/Anthropic 双路由
 Sources/TranslationKit/Transport/          # 端点规范化、ephemeral HTTP、SSE 解析、redirect guard
 Sources/CoreKit/UI/OCRPanelContent.swift   # 原始 OCR / 后处理段落的可追溯展示模型
 Sources/TranslationKit/Translation/        # 并行编排、超时、取消、部分成功
@@ -76,7 +80,7 @@ scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-h
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-015 已完成 App 级接线验证：全量 **338 tests** 通过（TranslationKit 93 + OCRKit 33 + CoreKit 195 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release `.app` **2.9 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `d2e086d9b50703282e43e99fa661a08308797281f5b8b2927452e19d2098fd13`。四条链路在 App action dispatcher 层通过，证据见 [docs/APP_WORKFLOW_REPORT.md](docs/APP_WORKFLOW_REPORT.md)；依赖装配见 [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)。P0-013 的 CoreKit 覆盖率 **79.31%**（目标 80%，差 16 行）仍为 **BLOCKED**，原因是 ScreenCaptureKit/AX/Carbon/NSEvent/OSLog 系统适配器在无 GUI、无权限约束下无法执行；未排除文件、未伪造测试。Provider 90.78%、TranslationKit 89.44%、OCRKit 94.27% 达标。生产 Providers 页目前只读，没有启用的 Provider，因此真实用户级翻译会显示 “No translation provider is enabled”；这是产品级 BLOCKED，不用 Mock 结果冒充。真实菜单栏显示、输入窗、选区覆盖层、NSPanel 钉住/失焦、权限提示、ScreenCaptureKit、AX 与剪贴板行为均为 USER GUI VERIFIED NOT RUN。
+P0-016 完成两个正式 Provider 的工程接入：全量 **381 tests** 通过（TranslationKit 125 + OCRKit 33 + CoreKit 206 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release `.app` **3.4 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `49f1c3e98ecb445fa1d578be7da527b72e307abb6edf2a385f37e8ae1e846842`。四条链路在 App action dispatcher 层保持通过，证据见 [docs/APP_WORKFLOW_REPORT.md](docs/APP_WORKFLOW_REPORT.md)；P0-016 的接口事实见 [docs/PROVIDER_API_REFERENCE.md](docs/PROVIDER_API_REFERENCE.md)，实现与测试见 [docs/PROVIDER_IMPLEMENTATION_REPORT.md](docs/PROVIDER_IMPLEMENTATION_REPORT.md) 与 [docs/P0-016_TEST_REPORT.md](docs/P0-016_TEST_REPORT.md)。P0-013 的 CoreKit 覆盖率 **78.85%**（目标 80%，差 29 行）仍为 **BLOCKED**，原因是 ScreenCaptureKit/AX/Carbon/NSEvent/OSLog 系统适配器在无 GUI、无权限约束下无法执行；未排除文件、未伪造测试。Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59% 达标。Providers 页现在可配置、启用、保存 Key、选择模型与默认 Provider；真实 Key/网络请求、菜单栏显示、输入窗、选区覆盖层、NSPanel 钉住/失焦、权限提示、ScreenCaptureKit、AX 与剪贴板行为均为 USER GUI VERIFIED NOT RUN 或 NOT RUN。产品级验收仍为 BLOCKED，不用 Mock 结果冒充真实翻译。
 
 十份阶段文档：
 

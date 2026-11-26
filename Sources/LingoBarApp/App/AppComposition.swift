@@ -91,6 +91,22 @@ final class AppComposition {
     static func makeProduction() -> AppComposition {
         let settingsStore = UserDefaultsSettingsStore()
         let settingsModel = SettingsModel(store: settingsStore)
+
+        // The Mock adapter exists for contract tests, but production must not
+        // silently present fabricated translations. Seed the non-secret provider
+        // list once; later user changes stay in AppSettings.
+        let seeded = ProviderPresets.firstRun().map { preset -> ProviderConfig in
+            var preset = preset
+            if preset.id == "mock" {
+                preset.isEnabled = false
+            }
+            return preset
+        }
+        if settingsModel.settings.providerConfigurations.isEmpty {
+            settingsModel.update(\.providerConfigurations, seeded)
+        }
+        let configurations = settingsModel.settings.providerConfigurations
+
         let panelStore = TranslationPanelStore(
             settings: settingsModel.settings,
             content: .empty
@@ -99,21 +115,13 @@ final class AppComposition {
         let input = InputTranslationPanelController()
         let overlay = AppKitSelectionOverlay()
 
+        let credentials = KeychainProviderCredentialStore()
         let registry = ProviderRegistry()
         try? registry.register(MockProvider())
         try? registry.register(LocalOpenAIProvider(service: .ollama))
         try? registry.register(LocalOpenAIProvider(service: .lmstudio))
-
-        // The Mock adapter exists for contract tests, but production must not
-        // silently present fabricated translations. Local presets stay disabled
-        // until the user explicitly configures a model.
-        let configurations = ProviderPresets.firstRun().map { preset -> ProviderConfig in
-            var preset = preset
-            if preset.id == "mock" {
-                preset.isEnabled = false
-            }
-            return preset
-        }
+        try? registry.register(AlibabaModelStudioProvider(credentialStore: credentials))
+        try? registry.register(CommandCodeProvider(credentialStore: credentials))
 
         return AppComposition(
             dependencies: AppDependencies(

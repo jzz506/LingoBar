@@ -13,6 +13,11 @@ public struct AppSettings: Codable, Sendable, Equatable, CustomStringConvertible
     public var historyEnabled: Bool
     public var clipboardFallbackEnabled: Bool
     public var ocrAutoCopyEnabled: Bool
+    /// Non-secret provider configuration. API keys live in Keychain.
+    public var providerConfigurations: [ProviderConfig]
+    /// Preferred provider for translation. `nil` keeps the existing all-enabled
+    /// parallel behavior.
+    public var defaultProviderID: String?
 
     public static let defaults = AppSettings()
 
@@ -21,13 +26,17 @@ public struct AppSettings: Codable, Sendable, Equatable, CustomStringConvertible
         targetLanguage: Locale.Language = Locale.Language(identifier: "zh-Hans"),
         historyEnabled: Bool = false,
         clipboardFallbackEnabled: Bool = false,
-        ocrAutoCopyEnabled: Bool = true
+        ocrAutoCopyEnabled: Bool = true,
+        providerConfigurations: [ProviderConfig] = [],
+        defaultProviderID: String? = nil
     ) {
         self.sourceLanguage = sourceLanguage
         self.targetLanguage = targetLanguage
         self.historyEnabled = historyEnabled
         self.clipboardFallbackEnabled = clipboardFallbackEnabled
         self.ocrAutoCopyEnabled = ocrAutoCopyEnabled
+        self.providerConfigurations = providerConfigurations
+        self.defaultProviderID = defaultProviderID
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -36,6 +45,8 @@ public struct AppSettings: Codable, Sendable, Equatable, CustomStringConvertible
         case historyEnabled
         case clipboardFallbackEnabled
         case ocrAutoCopyEnabled
+        case providerConfigurations
+        case defaultProviderID
     }
 
     public init(from decoder: Decoder) throws {
@@ -46,10 +57,12 @@ public struct AppSettings: Codable, Sendable, Equatable, CustomStringConvertible
         historyEnabled = try container.decodeIfPresent(Bool.self, forKey: .historyEnabled) ?? false
         clipboardFallbackEnabled = try container.decodeIfPresent(Bool.self, forKey: .clipboardFallbackEnabled) ?? false
         ocrAutoCopyEnabled = try container.decodeIfPresent(Bool.self, forKey: .ocrAutoCopyEnabled) ?? true
+        providerConfigurations = try container.decodeIfPresent([ProviderConfig].self, forKey: .providerConfigurations) ?? []
+        defaultProviderID = try container.decodeIfPresent(String.self, forKey: .defaultProviderID)
     }
 
     public var description: String {
         let sourceCode = sourceLanguage?.maximalIdentifier ?? "auto"
-        return "AppSettings(source: \(sourceCode), target: \(targetLanguage.maximalIdentifier), historyEnabled: \(historyEnabled), clipboardFallbackEnabled: \(clipboardFallbackEnabled), ocrAutoCopyEnabled: \(ocrAutoCopyEnabled))"
+        return "AppSettings(source: \(sourceCode), target: \(targetLanguage.maximalIdentifier), historyEnabled: \(historyEnabled), clipboardFallbackEnabled: \(clipboardFallbackEnabled), ocrAutoCopyEnabled: \(ocrAutoCopyEnabled), providers: \(providerConfigurations.count), defaultProvider: \(defaultProviderID ?? "nil"))"
     }
 }

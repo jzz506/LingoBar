@@ -263,7 +263,16 @@ final class AppWorkflowCoordinator {
 
     private func translate(_ text: String, providerSuffix: String?) async {
         let settings = dependencies.settingsStore.load()
-        let enabled = dependencies.providerConfigurations.filter(\.isEnabled)
+        let configured = settings.providerConfigurations.isEmpty
+            ? dependencies.providerConfigurations
+            : settings.providerConfigurations
+        var enabled = configured.filter(\.isEnabled)
+        // An explicit default routes to one provider. Without one, the existing
+        // parallel strategy remains unchanged.
+        if let defaultID = settings.defaultProviderID,
+           let preferred = enabled.first(where: { $0.id == defaultID }) {
+            enabled = [preferred]
+        }
         guard !enabled.isEmpty else {
             showError(
                 summary: "No translation provider is enabled",

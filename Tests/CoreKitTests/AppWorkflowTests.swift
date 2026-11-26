@@ -133,6 +133,7 @@ private func makeFixture(
     ocrText: String = "Recognized text",
     configs: [ProviderConfig]? = nil,
     provider: MockProvider = MockProvider(),
+    extraProviders: [any TranslationProvider] = [],
     hotkeyRegistrar: any HotkeyRegistrar = NoopHotkeyRegistrar()
 ) -> Fixture {
     let store = TranslationPanelStore(settings: .defaults)
@@ -149,6 +150,9 @@ private func makeFixture(
     let writer = RecordingWriter()
     let registry = ProviderRegistry()
     try? registry.register(provider)
+    for extra in extraProviders {
+        try? registry.register(extra)
+    }
     let resolvedConfigs = configs ?? [
         ProviderConfig(id: provider.descriptor.id, name: "Mock", model: "mock", isEnabled: true)
     ]
@@ -424,5 +428,29 @@ struct AppWorkflowTests {
             Issue.record("expected hotkey route to reach translation")
             return
         }
+    }
+
+    @Test("A configured default provider routes to that provider only")
+    func defaultProviderRouting() async {
+        let first = MockProvider(id: "first", displayName: "First", prefix: "[FIRST] ")
+        let second = MockProvider(id: "second", displayName: "Second", prefix: "[SECOND] ")
+        let configs = [
+            ProviderConfig(id: "first", name: "First", model: "mock", isEnabled: true, sortOrder: 0),
+            ProviderConfig(id: "second", name: "Second", model: "mock", isEnabled: true, sortOrder: 1)
+        ]
+        let fixture = makeFixture(configs: configs, extraProviders: [second])
+        fixture.composition.settingsModel.update(\.defaultProviderID, "second")
+        fixture.composition.settingsModel.update(\.providerConfigurations, configs)
+
+        fixture.composition.dispatch(.selectionTranslation)
+        await fixture.composition.waitForCurrentWorkflow()
+
+        guard case let .results(results) = fixture.store.state.content else {
+            Issue.record("expected results")
+            return
+        }
+        #expect(results.map(\.providerID) == ["second"])
+        #expect(results.first?.text.contains("[SECOND]") == true)
+        #expect(results.first?.text.contains("[FIRST]") == false)
     }
 }

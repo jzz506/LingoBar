@@ -14,6 +14,7 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
     private let transport: any HTTPTransport
     private let credentialStore: any ProviderCredentialStore
     private let timeout: TimeInterval
+    private let requiresCredential: Bool
 
     public init(
         id: String = "openai-compatible",
@@ -21,7 +22,8 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         defaultBaseURL: URL? = OpenAICompatibleProvider.defaultBaseURL,
         transport: any HTTPTransport = URLSessionTransport(),
         credentialStore: any ProviderCredentialStore = KeychainProviderCredentialStore(),
-        timeout: TimeInterval = 30
+        timeout: TimeInterval = 30,
+        requiresCredential: Bool = false
     ) {
         self.descriptor = ProviderDescriptor(
             id: id,
@@ -32,6 +34,7 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         self.transport = transport
         self.credentialStore = credentialStore
         self.timeout = timeout
+        self.requiresCredential = requiresCredential
     }
 
     public func validate(configuration: ProviderConfig) throws {
@@ -184,12 +187,14 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
 
     private func readCredential(for configuration: ProviderConfig) throws -> String? {
         do {
-            guard let key = try credentialStore.apiKey(for: configuration.id)?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-                !key.isEmpty else {
-                return nil
+            let key = try credentialStore.apiKey(for: configuration.id)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if requiresCredential, key?.isEmpty != false {
+                throw ProviderError.missingCredential
             }
-            return key
+            return key?.isEmpty == false ? key : nil
+        } catch let error as ProviderError {
+            throw error
         } catch {
             throw ProviderError.credentialUnavailable
         }

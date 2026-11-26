@@ -33,6 +33,33 @@ enum EndpointBuilder {
         return url
     }
 
+    static func messagesURL(
+        baseURL: URL,
+        allowLoopbackHTTP: Bool = true
+    ) throws -> URL {
+        try validateBaseURL(baseURL, allowLoopbackHTTP: allowLoopbackHTTP)
+
+        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
+        var path = components?.path ?? ""
+        if path == "/" { path = "" }
+        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+
+        if !path.hasSuffix("/messages") {
+            if path.range(of: #"/v[0-9]+$"#, options: .regularExpression) != nil {
+                path += "/messages"
+            } else {
+                path += "/v1/messages"
+            }
+        }
+
+        components?.path = path
+        components?.fragment = nil
+        guard let url = components?.url else {
+            throw ProviderError.invalidEndpoint("could not build messages URL")
+        }
+        return url
+    }
+
     static func validateBaseURL(_ url: URL, allowLoopbackHTTP: Bool) throws {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             throw ProviderError.invalidEndpoint("only http and https are allowed")
