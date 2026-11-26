@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-016 / 2026-11-26
+版本：Phase 0.1 / P0-017A-R1 / 2026-11-26
 日期：2026-11-26
-阶段：Phase 0.1（Specification Hardening）+ P0-001（Application Skeleton）+ P0-002（Core Infrastructure）+ P0-003（Global Hotkeys）+ P0-004（Selection Capture）+ P0-005（Floating Panel）+ P0-006（Provider Abstraction）+ P0-007（Orchestration）+ P0-008（Apple Translation）+ P0-009（Screen Capture）+ P0-010（Vision OCR）+ P0-011（OCR Result Window）+ P0-012（Menu Bar, Settings, Permissions, Diagnostics）+ P0-013（Validation & Performance）+ P0-014（Acceptance）+ P0-015（App Wiring）+ P0-016（Two Providers）
-结论：**P0-001 至 P0-016 已执行。P0-013 的 CoreKit 覆盖率 78.85% < 80%，该项仍为 BLOCKED。P0-015 把四条链路接到统一 App 入口；P0-016 接入阿里云百炼与 Command Code，完成可编辑 Provider 配置、Keychain、模型目录、默认路由和设置 UI。全量 381 tests 通过，四条链路保持 APP-LEVEL ENGINEERING VERIFIED；但真实 Provider 请求、真实菜单栏/输入窗/选区/权限/截图/快捷键/剪贴板/GUI 均 NOT RUN，产品级验收继续 BLOCKED。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）
+结论：**P0-017A-R1 已定位并修复启动空白窗口根因（SwiftUI `Settings` 唯一 scene 自动实例化）。修复为 AppKit 生命周期后，release 正常启动 `windows=0`，仅状态栏项；383 tests、Release 构建/签名通过。自定义六页 Settings 窗口本身经临时诊断参数验证可访问；但菜单点击打开 Settings、About、Quit 与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 78.85% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -450,3 +450,26 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 构建：`bash scripts/verify.sh` 通过；Release `.app` 约 3.4 MB、arm64、plist、ad-hoc 签名通过；可执行文件 SHA-256 `49f1c3e98ecb445fa1d578be7da527b72e307abb6edf2a385f37e8ae1e846842`。
 - 未验证/阻塞：真实阿里云/Command Code 请求、真实 Key、计费/额度、真实流式渲染、菜单栏/设置窗/GUI 均 **NOT RUN**；Command Code Anthropic SSE 精确 schema 与模型目录字段为 **UNVERIFIED**；CoreKit 80% 仍 **BLOCKED**。
 - 交付：`docs/PROVIDER_API_REFERENCE.md`、`docs/PROVIDER_IMPLEMENTATION_REPORT.md`、`docs/P0-016_TEST_REPORT.md`；README/CURRENT/NEXT 已同步。
+
+## 19. P0-017A First Launch — Phase A（2026-11-26）
+
+- 授权范围：仅 Phase A，真实启动 `build/LingoBar.app`，允许 GUI 启动；禁止键鼠模拟、自动化点击、自动申请权限、真实截图、真实快捷键、真实剪贴板、网络与真实 Key。
+- 基线：分支 `feature/p0-016-two-providers`，HEAD `7aee2c4`，clean；报告分支 `feature/p0-017a-first-launch`。
+- App：`com.lingobar.LingoBar`、`LSUIElement=true`、arm64、ad-hoc 签名、SHA-256 `49f1c3e98ecb445fa1d578be7da527b72e307abb6edf2a385f37e8ae1e846842`。
+- 启动：`open build/LingoBar.app`；进程类型 `UIElement`，RSS 约 92 MB，无崩溃报告，`lsof` 无网络套接字。
+- 状态栏：1 个 `AXMenuBarItem`，菜单含 6 个动作、Settings…、About、Quit，均 AX enabled；未点击。
+- **FAIL**：启动后自动出现 900×450 空白 `LingoBar Settings` 窗口，无六页 Tab；强制重启后复现。自定义 Settings 窗口为 680×560，二者不一致；根因未证明。
+- **WATCH**：系统日志出现两次 `TCCAccessRequest() IPC`；未观察到权限弹窗；`SettingsModel` 启动时只读调用权限 preflight。
+- **NOT RUN**：菜单点击、About、Settings…、六页页面、窗口缩放、Quit、正常重启。
+- 结果：Phase A **FAIL / BLOCKED**；详见 [docs/P0-017A_FIRST_LAUNCH_REPORT.md](docs/P0-017A_FIRST_LAUNCH_REPORT.md)。未进入 Phase B，未改生产源码。
+
+## 20. P0-017A-R1 空白窗口根因修复（2026-11-26）
+
+- 根因：`Sources/LingoBarApp/main.swift` 原使用 SwiftUI `@main App`，唯一 scene 为 `Settings { EmptyView() }`；系统启动时自动实例化该 Settings scene，产生 900×450 空白窗口。自定义 `SettingsWindowController`（680×560）未被启动逻辑打开。
+- 证据：临时诊断参数可同时打开自定义窗口与内置窗口；自定义窗口 AX 树含六 Tab（General/Providers/Shortcuts/OCR/Permissions/Diagnostics）与 General 控件；内置窗口只有标题静态文本。离屏 `cacheDisplay` 的空白是 SwiftUI layer-backed 捕获伪影，相关测试已删除。
+- 修复：`main.swift` 改为 AppKit `@main enum LingoBarMain` + `NSApplication.shared` + `AppDelegate`；移除 SwiftUI `App`/`Settings` scene 与诊断参数。
+- 回归：`AppComposition.hasSettingsWindow` + 启动不建窗测试；main.swift 源码守卫（不得出现 `: App {`/`Settings {`）。
+- 验证：383 tests（CoreKit 208 + TranslationKit 125 + OCRKit 33 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release 3.4 MB、arm64、plist、ad-hoc 签名通过；可执行 SHA-256 `1a49db2d176b385c9a8aca490fa7e71e398be6e0972598b1e652daebefbfea2f`。
+- 修复后真实启动：`windows=0`，仅 1 个状态栏项；无网络请求。
+- 仍未验证：菜单点击 Settings/About/Quit、六页交互、正常重启、TCC 行为确认。
+- 详见 [docs/P0-017A_R1_ROOT_CAUSE_REPORT.md](docs/P0-017A_R1_ROOT_CAUSE_REPORT.md)。P0-013 CoreKit 78.85% < 80% 仍 BLOCKED。

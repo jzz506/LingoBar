@@ -12,7 +12,7 @@ readonly APP_BUNDLE="$PROJECT_ROOT/build/LingoBar.app"
 readonly TEST_LOG="$SCRATCH/verify-test.log"
 readonly FRAMEWORKS="/Library/Developer/CommandLineTools/Library/Developer/Frameworks"
 readonly TESTING_PLUGIN="/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib"
-readonly COVERAGE=0
+COVERAGE=0
 
 if [[ "${1:-}" == "--coverage" ]]; then
     COVERAGE=1

@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-016 / 2026-11-26
-状态：`P0-001` 至 `P0-016` 已执行；P0-013 的 CoreKit 覆盖率 78.85% < 80%，保持 BLOCKED；P0-015 已建立 composition root 并接通四条 App 链路；P0-016 接入阿里云百炼与 Command Code，完成可编辑配置、Keychain、模型目录、默认路由与设置 UI，381 tests 通过。真实 Provider 请求、真实 GUI 全部 NOT RUN，产品级验收保持 BLOCKED。下一项是人工 GUI 验收与真实 Provider 条件验证，不是自动进入 P1。
+版本：Phase 0.1 / P0-017A-R1 / 2026-11-26
+状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已定位并修复根因，383 tests 与 Release 构建通过，修复后正常启动 `windows=0`。菜单点击 Settings/About/Quit 与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 78.85% < 80%，保持 BLOCKED。下一项不是 Phase B；等待用户人工 GUI 验收。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -268,6 +268,17 @@ P0-015 App Composition Root 与四条链路接线
 - 验证：381 tests；Release `.app` 3.4MB、arm64、ad-hoc 签名、SHA-256 `49f1c3e9...`；CoreKit 78.85% 仍 BLOCKED；Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59%。
 - 未验证：真实 API/Key、真实流式渲染、真实 GUI；Command Code Anthropic SSE 与模型目录 schema 标 UNVERIFIED。
 - 结论：两 Provider ENGINEERING VERIFIED；真实用户旅程仍 NOT RUN，产品级 BLOCKED。
+
+## 1.7 P0-017A First Launch / P0-017A-R1 根因修复
+
+- 状态：**Phase A FAIL（历史）；R1 修复完成，等待人工 GUI 验收**。
+- Phase A 已通过：应用启动、`UIElement` 进程、1 个状态栏项、菜单结构存在、无崩溃、无网络套接字。
+- Phase A 失败：启动后自动出现 900×450 空白 `LingoBar Settings` 窗口；R1 确认根因为 SwiftUI `Settings { EmptyView() }` 唯一 scene 被系统自动实例化。
+- R1 修复：`main.swift` 改为 AppKit `NSApplication` 生命周期，移除 SwiftUI `App`/`Settings` scene；新增启动不建窗与源码守卫测试。
+- R1 验证：383 tests、`scripts/verify.sh` 退出 0、Release 3.4 MB、arm64、ad-hoc 签名；修复后正常启动 `windows=0`、仅 1 个状态栏项。
+- 仍未运行：菜单点击 Settings/About/Quit、六页交互、正常重启、TCC 行为确认；均为 USER GUI VERIFIED NOT RUN。
+- 交付：`docs/P0-017A_FIRST_LAUNCH_REPORT.md`、`docs/P0-017A_R1_ROOT_CAUSE_REPORT.md`。
+- 下一步：等待用户人工 GUI 验收；不进入 Phase B/P1。
 
 ## 2. P0 之后
 

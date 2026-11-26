@@ -1,17 +1,23 @@
 import AppKit
 import CoreKit
-import SwiftUI
 
+/// AppKit application entry point.
+///
+/// LingoBar is a menu-bar-only app. It must not use SwiftUI's `App`/`Settings`
+/// scene graph: when `Settings` is the only scene, macOS opens an empty
+/// system-owned settings window at launch. That window has no relation to the
+/// real `SettingsWindowController` and made the app look unusable.
 @main
-struct LingoBarApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+enum LingoBarMain {
+    @MainActor private static var delegate: AppDelegate?
 
-    var body: some Scene {
-        // Menu-bar-only app: do not create a main window at launch. Settings
-        // are opened explicitly through the status item or the app menu.
-        Settings {
-            EmptyView()
-        }
+    @MainActor
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        Self.delegate = delegate
+        app.delegate = delegate
+        app.run()
     }
 }
 

@@ -222,6 +222,12 @@ private func makeImage() -> CGImage {
 @Suite("App workflow acceptance")
 @MainActor
 struct AppWorkflowTests {
+    @Test("Composition creates no settings window before an explicit request")
+    func compositionDoesNotCreateSettingsWindowAtLaunch() {
+        let fixture = makeFixture()
+        #expect(fixture.composition.hasSettingsWindow == false)
+    }
+
     @Test("Selection translation runs from the App action dispatcher")
     func selectionTranslation() async {
         let fixture = makeFixture()

@@ -42,4 +42,18 @@ struct SettingsLayoutTests {
         populated.layoutSubtreeIfNeeded()
         #expect(populated.fittingSize.height > 0)
     }
+
+    @Test("app entry point is AppKit-owned and has no SwiftUI Settings scene")
+    func entryPointHasNoSwiftUISettingsScene() throws {
+        let testsDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let mainSource = testsDirectory
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/LingoBarApp/main.swift")
+        let source = try String(contentsOf: mainSource, encoding: .utf8)
+
+        #expect(source.contains("NSApplication.shared"))
+        #expect(!source.contains(": App {"))
+        #expect(!source.contains("Settings {"))
+    }
 }

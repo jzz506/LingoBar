@@ -20,6 +20,12 @@ final class AppComposition {
     private var menuBarController: MenuBarController?
     private var settingsWindowController: SettingsWindowController?
 
+    /// Diagnostics/tests only. Launching the composition must not create any
+    /// settings window; the window is created on explicit `showSettings()`.
+    var hasSettingsWindow: Bool {
+        settingsWindowController != nil
+    }
+
     init(
         dependencies: AppDependencies,
         settingsModel: SettingsModel? = nil,
