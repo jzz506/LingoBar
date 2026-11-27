@@ -125,14 +125,34 @@ public final class SettingsModel: ObservableObject {
         persistAndNotify()
     }
 
-    public func setProviderModel(_ id: String, model: String, apiFormat: ProviderAPIFormat? = nil) {
+    public func setProviderModel(
+        _ id: String,
+        model: String,
+        displayName: String? = nil,
+        apiFormat: ProviderAPIFormat? = nil,
+        supportedEndpoints: [String] = []
+    ) {
         let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
         mutateProvider(id) { provider in
             provider.model = trimmed.isEmpty ? nil : trimmed
+            if let displayName, !displayName.isEmpty {
+                provider.options["modelDisplayName"] = displayName
+            } else {
+                provider.options.removeValue(forKey: "modelDisplayName")
+            }
             if let apiFormat {
                 provider.options["apiFormat"] = apiFormat.rawValue
             }
+            if supportedEndpoints.isEmpty {
+                provider.options.removeValue(forKey: "supportedEndpoints")
+            } else {
+                provider.options["supportedEndpoints"] = supportedEndpoints.joined(separator: ",")
+            }
         }
+    }
+
+    public func modelDisplayName(for id: String) -> String? {
+        provider(id: id)?.options["modelDisplayName"]
     }
 
     public func setProviderBaseURL(_ id: String, value: String) {
@@ -247,6 +267,16 @@ public final class SettingsModel: ObservableObject {
         do {
             let models = try await catalog.listModels(configuration: configuration)
             providerModels[id] = models
+            if let current = provider(id: id)?.model,
+               let item = models.first(where: { $0.id == current || $0.displayName == current }) {
+                setProviderModel(
+                    id,
+                    model: item.id,
+                    displayName: item.displayName,
+                    apiFormat: item.apiFormat,
+                    supportedEndpoints: item.supportedEndpoints
+                )
+            }
             providerStatus[id] = "\(models.count) models available."
         } catch {
             providerStatus[id] = Self.safeMessage(for: error)

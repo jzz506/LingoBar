@@ -13,13 +13,15 @@ public struct CommandCodeProvider: TranslationProvider, @unchecked Sendable {
     private let transport: any HTTPTransport
     private let credentialStore: any ProviderCredentialStore
     private let timeout: TimeInterval
+    private let diagnostics: ProviderDiagnostics
 
     public init(
         id: String = CommandCodeProvider.providerID,
         displayName: String = "Command Code",
         transport: any HTTPTransport = URLSessionTransport(),
         credentialStore: any ProviderCredentialStore = KeychainProviderCredentialStore(),
-        timeout: TimeInterval = 30
+        timeout: TimeInterval = 30,
+        diagnostics: ProviderDiagnostics = ProviderDiagnostics()
     ) {
         self.descriptor = ProviderDescriptor(
             id: id,
@@ -29,6 +31,7 @@ public struct CommandCodeProvider: TranslationProvider, @unchecked Sendable {
         self.transport = transport
         self.credentialStore = credentialStore
         self.timeout = timeout
+        self.diagnostics = diagnostics
     }
 
     public func validate(configuration: ProviderConfig) throws {
@@ -93,17 +96,39 @@ public struct CommandCodeProvider: TranslationProvider, @unchecked Sendable {
            let format = ProviderAPIFormat(rawValue: option.lowercased()) {
             if format != .automatic { return format }
         }
-        if let inferred = inferFormat(fromModelID: model) { return inferred }
+        if let inferred = inferFormat(
+            fromModelID: model,
+            supportedEndpoints: configuration.options["supportedEndpoints"]?
+                .split(separator: ",")
+                .map { String($0).trimmingCharacters(in: .whitespaces) } ?? []
+        ) { return inferred }
         throw ProviderError.invalidConfiguration(
             "model API format is unknown; choose OpenAI or Anthropic in Settings"
         )
     }
 
     /// Documented rule: Anthropic models use `/messages`, OpenAI and open-weight
-    /// models use `/chat/completions`. Prefixes are the model catalog's vendor
-    /// namespace, not a silent protocol downgrade.
-    static func inferFormat(fromModelID model: String) -> ProviderAPIFormat? {
+    /// models use `/chat/completions`. `supported_endpoints` from the live
+    /// catalog takes precedence over vendor prefixes because it is the route
+    /// contract the server itself publishes.
+    static func inferFormat(
+        fromModelID model: String,
+        supportedEndpoints: [String] = []
+    ) -> ProviderAPIFormat? {
         let lower = model.lowercased()
+        let endpoints = supportedEndpoints.map { $0.lowercased() }
+        if !endpoints.isEmpty {
+            let hasChat = endpoints.contains { $0.contains("chat/completions") }
+            let hasMessages = endpoints.contains { $0.contains("/messages") }
+            if hasChat && !hasMessages { return .openAI }
+            if hasMessages && !hasChat { return .anthropic }
+            if hasMessages, lower.hasPrefix("claude") || lower.hasPrefix("anthropic/") {
+                return .anthropic
+            }
+            if hasChat { return .openAI }
+            // Only unsupported routes (for example /responses) were advertised.
+            return nil
+        }
         if lower.hasPrefix("claude") || lower.hasPrefix("anthropic/") {
             return .anthropic
         }
@@ -122,7 +147,8 @@ public struct CommandCodeProvider: TranslationProvider, @unchecked Sendable {
             transport: transport,
             credentialStore: credentialStore,
             timeout: timeout,
-            requiresCredential: true
+            requiresCredential: true,
+            diagnostics: diagnostics
         )
     }
 
@@ -135,7 +161,8 @@ public struct CommandCodeProvider: TranslationProvider, @unchecked Sendable {
             credentialStore: credentialStore,
             timeout: timeout,
             authorizationStyle: .bearer,
-            requiresCredential: true
+            requiresCredential: true,
+            diagnostics: diagnostics
         )
     }
 }
@@ -187,12 +214,23 @@ public struct CommandCodeModelCatalog: ProviderCataloging {
             ProviderModelDescriptor(
                 id: entry.id,
                 displayName: entry.name ?? entry.displayName ?? entry.id,
-                apiFormat: Self.inferFormat(entry)
+                apiFormat: Self.inferFormat(entry),
+                supportedEndpoints: entry.supportedEndpoints ?? []
             )
         }
     }
 
     static func inferFormat(_ entry: Entry) -> ProviderAPIFormat? {
+        if let endpoints = entry.supportedEndpoints, !endpoints.isEmpty {
+            let normalized = endpoints.map { $0.lowercased() }
+            let hasChat = normalized.contains { $0.contains("chat/completions") }
+            let hasMessages = normalized.contains { $0.contains("/messages") }
+            if hasChat && !hasMessages { return .openAI }
+            if hasMessages && !hasChat { return .anthropic }
+            if hasMessages, entry.id.lowercased().hasPrefix("claude") { return .anthropic }
+            if hasChat { return .openAI }
+            return nil
+        }
         for hint in [entry.endpoint, entry.api, entry.format, entry.protocol, entry.apiFormat, entry.type] {
             guard let hint = hint?.lowercased() else { continue }
             if hint.contains("anthropic") || hint.contains("messages") { return .anthropic }
@@ -219,12 +257,14 @@ public struct CommandCodeModelCatalog: ProviderCataloging {
         let apiFormat: String?
         let type: String?
         let provider: String?
+        let supportedEndpoints: [String]?
 
         enum CodingKeys: String, CodingKey {
             case id, name, endpoint, api, format, provider, type
             case displayName = "display_name"
             case `protocol`
             case apiFormat = "api_format"
+            case supportedEndpoints = "supported_endpoints"
         }
     }
 

@@ -24,7 +24,7 @@ struct ContractSurfaceTests {
             .rateLimited(retryAfter: nil),
             .server(status: 500, requestID: "req-3"),
             .server(status: 500, requestID: nil),
-            .requestRejected(status: 422),
+            .requestRejected(status: 422, requestID: nil, message: nil),
             .timeout,
             .cancelled,
             .connection("offline"),

@@ -19,15 +19,26 @@ public enum ProviderAPIFormat: String, Codable, Sendable, CaseIterable {
 
 /// One model reported by a provider catalog. `apiFormat` is nil when the
 /// catalog did not expose enough metadata to decide; callers must not guess.
+///
+/// `id` is the wire model identifier. `displayName` is presentation-only and
+/// must never be sent as the model. `supportedEndpoints` preserves the
+/// provider's route metadata (for example `/chat/completions`, `/messages`).
 public struct ProviderModelDescriptor: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var displayName: String
     public var apiFormat: ProviderAPIFormat?
+    public var supportedEndpoints: [String]
 
-    public init(id: String, displayName: String? = nil, apiFormat: ProviderAPIFormat? = nil) {
+    public init(
+        id: String,
+        displayName: String? = nil,
+        apiFormat: ProviderAPIFormat? = nil,
+        supportedEndpoints: [String] = []
+    ) {
         self.id = id
         self.displayName = displayName ?? id
         self.apiFormat = apiFormat
+        self.supportedEndpoints = supportedEndpoints
     }
 }
 

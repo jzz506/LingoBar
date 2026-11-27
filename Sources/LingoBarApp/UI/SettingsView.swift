@@ -231,7 +231,7 @@ private struct ProviderSettingsCard: View {
                 }
 
                 if let models = model.providerModels[provider.id], !models.isEmpty {
-                    Picker("Available models", selection: modelBinding) {
+                    Picker("Available models", selection: modelPickerBinding) {
                         Text("Manual / not selected").tag("")
                         ForEach(models) { item in
                             Text(item.displayName).tag(item.id)
@@ -264,6 +264,25 @@ private struct ProviderSettingsCard: View {
     private var modelBinding: Binding<String> {
         Binding(get: { provider?.model ?? "" },
                 set: { model.setProviderModel(providerID, model: $0) })
+    }
+
+    private var modelPickerBinding: Binding<String> {
+        Binding(
+            get: { provider?.model ?? "" },
+            set: { value in
+                if let item = model.providerModels[providerID]?.first(where: { $0.id == value }) {
+                    model.setProviderModel(
+                        providerID,
+                        model: item.id,
+                        displayName: item.displayName,
+                        apiFormat: item.apiFormat,
+                        supportedEndpoints: item.supportedEndpoints
+                    )
+                } else {
+                    model.setProviderModel(providerID, model: value)
+                }
+            }
+        )
     }
 
     private var apiKeyDraftBinding: Binding<String> {

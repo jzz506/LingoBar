@@ -150,3 +150,19 @@ Anthropic 路由：
 - 未验证 Command Code Anthropic SSE 的精确事件名、usage 字段、错误 body。
 - 未验证阿里云 OpenAI-compatible `GET /models` 的官方支持状态。
 - 未实现 OAuth、会员订阅复用、Cookie/Token 抓取或非公开接口。
+## 8. P0-017B Command Code 模型身份修订（2026-11-27）
+
+Command Code `/models` 条目必须同时保留：
+
+- `id`：真实 API model ID，例如 `deepseek/deepseek-v4.1-flash`；请求体只能使用该值。
+- `name`：展示名，例如 `DeepSeek V4.1 Flash (latest)`；仅用于 UI。
+- `supported_endpoints`：例如 `["/chat/completions","/responses","/messages"]`；用于协议路由，不能只靠模型名前缀。
+
+路由规则：
+
+1. 用户显式 `apiFormat` 优先；
+2. `automatic` 且仅 `/messages` → Anthropic Messages；
+3. 同时含 `/chat/completions` 与 `/messages`：Claude 系 → Anthropic，其余 → OpenAI Chat Completions；
+4. 仅 `/responses` 或空 → 拒绝，提示用户显式选择，不静默降级。
+
+请求必须使用 `id`。旧实现把展示名与 id 混在同一个 `model` 字段中，没有阻止展示名进入请求；P0-017B 已把 `model`、`modelDisplayName`、`apiFormat`、`supportedEndpoints` 分开保存。官方错误 envelope 的 `type/code/param/message` 与 request id 会被解析并脱敏写入 Diagnostics；不得记录 Key、Authorization、原文或完整 body。

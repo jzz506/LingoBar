@@ -62,7 +62,10 @@ struct AlibabaProviderTests {
 
     @Test("missing key is a typed credential error")
     func missingKey() async {
-        let provider = AlibabaModelStudioProvider(transport: StubHTTPTransport())
+        let provider = AlibabaModelStudioProvider(
+            transport: StubHTTPTransport(),
+            credentialStore: InMemoryProviderCredentialStore()
+        )
         do {
             _ = try await provider.translate(Fixtures.request(), configuration: config())
             Issue.record("expected credential error")
@@ -258,7 +261,10 @@ struct CommandCodeProviderTests {
     @Test("missing key is rejected before any request")
     func missingKey() async {
         let transport = StubHTTPTransport()
-        let provider = CommandCodeProvider(transport: transport)
+        let provider = CommandCodeProvider(
+            transport: transport,
+            credentialStore: InMemoryProviderCredentialStore()
+        )
         do {
             _ = try await provider.translate(Fixtures.request(), configuration: config(model: "openai/gpt-test"))
             Issue.record("expected credential error")

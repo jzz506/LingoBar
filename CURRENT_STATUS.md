@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-017A-R1 / 2026-11-26
-日期：2026-11-26
-阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）
-结论：**P0-017A-R1 已定位并修复启动空白窗口根因（SwiftUI `Settings` 唯一 scene 自动实例化）。修复为 AppKit 生命周期后，release 正常启动 `windows=0`，仅状态栏项；383 tests、Release 构建/签名通过。自定义六页 Settings 窗口本身经临时诊断参数验证可访问；但菜单点击打开 Settings、About、Quit 与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 78.85% < 80% 仍为 BLOCKED。**
+版本：Phase 0.1 / P0-017B / 2026-11-27
+日期：2026-11-27
+阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）+ P0-017B（Command Code 修复）
+结论：**P0-017B 已修复 Command Code 的模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断；390 tests、Release 3.5 MB、arm64、ad-hoc 签名通过。真实 Command Code 请求尚未重试，因此 LIVE API 仍为 NOT RUN；P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -473,3 +473,14 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 修复后真实启动：`windows=0`，仅 1 个状态栏项；无网络请求。
 - 仍未验证：菜单点击 Settings/About/Quit、六页交互、正常重启、TCC 行为确认。
 - 详见 [docs/P0-017A_R1_ROOT_CAUSE_REPORT.md](docs/P0-017A_R1_ROOT_CAUSE_REPORT.md)。P0-013 CoreKit 78.85% < 80% 仍 BLOCKED。
+
+## 21. P0-017B Command Code 修复（2026-11-27）
+
+- 症状：Command Code 已启用并设为默认，Key 在 Keychain，模型目录可返回 122 个模型；真实翻译 HTTP 400，面板 header 显示 `No provider`，诊断日志只有启动记录。
+- 已确认缺陷：模型 id 与展示名没有作为独立字段持久化，旧代码允许展示名进入 `ProviderConfig.model`；`supported_endpoints` 未解析；HTTP 400 的 error envelope 被丢弃；`showError` 主动清空 Provider label。
+- 修复：`ProviderModelDescriptor.supportedEndpoints`；`CommandCodeProvider` 按 `supported_endpoints` + 显式格式路由，未知协议不静默降级；catalog 解析 `supported_endpoints`；请求体使用 API id；`SettingsModel` 分别保存 `model`、`modelDisplayName`、`apiFormat`、`supportedEndpoints`；设置 Picker 保存完整元数据；失败保留 Provider label；`ProviderHTTPErrorParser`/`ProviderDiagnostics` 记录 status/request id/error type/code/param/脱敏 message，不记录 Key/原文/body。
+- 测试：**390 passed，0 failed**（CoreKit 210 + TranslationKit 130 + OCRKit 33 + Acceptance 17）。新增 `ProviderDiagnosticsTests` 5 个、`failureKeepsProviderLabel`、`modelIdentityPersistence`；修复测试套件因默认 Keychain `SecItemCopyMatching` 挂起的问题，全部改用注入的 InMemory store。
+- 构建：`bash scripts/verify.sh --coverage` 退出 0；Release 3.5 MB、arm64、plist、ad-hoc 签名通过；可执行 SHA-256 `c69eb4c434093dd50f0eae68c5e6f7fcfcd8462490b4740fc498781f649d2c5f`。
+- **ROOT CAUSE：PARTIAL**。代码级缺陷已 VERIFIED；旧构建没有记录 400 响应体，服务器具体错误码无法从现有证据证明。需一次用户授权的受控真实重试；在此之前真实 Command Code 翻译为 **NOT RUN**。
+- 覆盖率：P0-013 CoreKit 79.31% < 80% 保持 BLOCKED；本次新增测试未降低门槛、未排除系统适配器。
+- 详见 [docs/P0-017B_COMMAND_CODE_FIX_REPORT.md](docs/P0-017B_COMMAND_CODE_FIX_REPORT.md)。

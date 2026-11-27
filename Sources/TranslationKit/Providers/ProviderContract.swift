@@ -59,7 +59,7 @@ public enum ProviderError: Error, Equatable, Sendable {
     case forbidden(status: Int, requestID: String?)
     case rateLimited(retryAfter: TimeInterval?)
     case server(status: Int, requestID: String?)
-    case requestRejected(status: Int)
+    case requestRejected(status: Int, requestID: String?, message: String?)
     case timeout
     case cancelled
     case connection(String)
@@ -100,8 +100,12 @@ extension ProviderError: LocalizedError {
             return "Rate limited by the provider."
         case let .server(status, requestID):
             return "Provider server error (HTTP \(status)\(requestID.map { ", request \($0)" } ?? ""))."
-        case let .requestRejected(status):
-            return "Provider rejected the request (HTTP \(status))."
+        case let .requestRejected(status, requestID, message):
+            var text = "Provider rejected the request (HTTP \(status)"
+            if let requestID { text += ", request \(requestID)" }
+            text += ")."
+            if let message, !message.isEmpty { text += " \(message)" }
+            return text
         case .timeout:
             return "The provider request timed out."
         case .cancelled:
@@ -119,6 +123,165 @@ extension ProviderError: LocalizedError {
         case let .unsupported(reason):
             return "Unsupported provider operation: \(reason)"
         }
+    }
+}
+
+/// Parsed, sanitized HTTP failure information. Never contains credentials,
+/// request bodies, or source text.
+public struct ProviderHTTPErrorDetail: Equatable, Sendable {
+    public let status: Int
+    public let requestID: String?
+    public let type: String?
+    public let code: String?
+    public let param: String?
+    public let message: String?
+
+    public init(
+        status: Int,
+        requestID: String? = nil,
+        type: String? = nil,
+        code: String? = nil,
+        param: String? = nil,
+        message: String? = nil
+    ) {
+        self.status = status
+        self.requestID = requestID
+        self.type = type
+        self.code = code
+        self.param = param
+        self.message = message
+    }
+}
+
+public enum ProviderHTTPErrorParser {
+    public static func requestID(from headers: [String: String]) -> String? {
+        for name in ["x-request-id", "request-id", "x-amzn-requestid", "cf-ray"] {
+            if let value = headers.first(where: { $0.key.caseInsensitiveCompare(name) == .orderedSame })?.value,
+               !value.isEmpty {
+                return value
+            }
+        }
+        return nil
+    }
+
+    public static func parse(status: Int, headers: [String: String], body: Data) -> ProviderHTTPErrorDetail {
+        let fields = fields(from: body)
+        return ProviderHTTPErrorDetail(
+            status: status,
+            requestID: requestID(from: headers),
+            type: fields.type,
+            code: fields.code,
+            param: fields.param,
+            message: fields.message
+        )
+    }
+
+    private static func fields(from body: Data) -> (type: String?, code: String?, param: String?, message: String?) {
+        guard !body.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: body),
+              let root = object as? [String: Any] else {
+            return (nil, nil, nil, nil)
+        }
+        let nested = root["error"]
+        var source: [String: Any] = root
+        if let dictionary = nested as? [String: Any] {
+            source = dictionary
+        } else if let text = nested as? String {
+            return (nil, nil, nil, sanitize(text))
+        }
+        return (
+            string(source["type"]) ?? string(root["type"]),
+            string(source["code"]),
+            string(source["param"]),
+            sanitize(string(source["message"]) ?? string(root["message"]))
+        )
+    }
+
+    private static func string(_ value: Any?) -> String? {
+        switch value {
+        case let value as String:
+            return value
+        case let value as Int:
+            return String(value)
+        case let value as Double:
+            return String(value)
+        default:
+            return nil
+        }
+    }
+
+    private static func sanitize(_ value: String?) -> String? {
+        guard var value else { return nil }
+        value = value.replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        value = LogRedactor.redact(value)
+        if value.count > 240 {
+            value = String(value.prefix(240)) + "…"
+        }
+        return value.isEmpty ? nil : value
+    }
+}
+
+public struct ProviderDiagnostics: Sendable {
+    let log: Log
+
+    public init(log: Log = Log(category: "provider", buffer: .shared)) {
+        self.log = log
+    }
+
+    func failure(
+        _ detail: ProviderHTTPErrorDetail,
+        providerID: String,
+        model: String,
+        endpoint: URL,
+        format: ProviderAPIFormat,
+        duration: TimeInterval
+    ) {
+        var fields = [
+            "provider=\(providerID)",
+            "model=\(model)",
+            "endpoint=\(endpoint.host ?? "")\(endpoint.path)",
+            "api_format=\(format.rawValue)",
+            "status=\(detail.status)",
+            "duration_ms=\(Int((duration * 1000).rounded()))"
+        ]
+        if let requestID = detail.requestID { fields.append("request_id=\(requestID)") }
+        if let type = detail.type { fields.append("error_type=\(type)") }
+        if let code = detail.code { fields.append("error_code=\(code)") }
+        if let param = detail.param { fields.append("error_param=\(param)") }
+        if let message = detail.message { fields.append("error_message=\(message)") }
+        log.error(fields.joined(separator: " "))
+    }
+
+    func success(
+        providerID: String,
+        model: String,
+        endpoint: URL,
+        format: ProviderAPIFormat,
+        status: Int,
+        duration: TimeInterval
+    ) {
+        log.info(
+            "provider=\(providerID) model=\(model) endpoint=\(endpoint.host ?? "")\(endpoint.path) "
+                + "api_format=\(format.rawValue) status=\(status) "
+                + "duration_ms=\(Int((duration * 1000).rounded()))"
+        )
+    }
+
+    func transportFailure(
+        _ error: ProviderError,
+        providerID: String,
+        model: String,
+        endpoint: URL,
+        format: ProviderAPIFormat,
+        duration: TimeInterval
+    ) {
+        log.error(
+            "provider=\(providerID) model=\(model) endpoint=\(endpoint.host ?? "")\(endpoint.path) "
+                + "api_format=\(format.rawValue) status=none duration_ms=\(Int((duration * 1000).rounded())) "
+                + "error=\(error.localizedDescription)"
+        )
     }
 }
 

@@ -282,7 +282,16 @@ final class AppWorkflowCoordinator {
         }
 
         panelStore.setOCRCopyFeedback(nil)
-        panelStore.setProviderLabel(nil)
+        let initialLabels = enabled.map { provider -> String in
+            if enabled.count == 1,
+               let modelName = provider.options["modelDisplayName"],
+               !modelName.isEmpty {
+                return "\(provider.name) · \(modelName)"
+            }
+            return provider.name
+        }
+        let initialLabel = initialLabels.joined(separator: " · ") + (providerSuffix ?? "")
+        panelStore.setProviderLabel(initialLabel)
         panelStore.setContent(.loading)
         panel.show()
 
@@ -309,11 +318,8 @@ final class AppWorkflowCoordinator {
                 return
             }
 
-            let labels = result.runs.filter(\.isSuccess).map(\.displayName)
             panelStore.setContent(.results(result.successfulResults))
-            panelStore.setProviderLabel(
-                labels.joined(separator: " · ") + (providerSuffix ?? "")
-            )
+            panelStore.setProviderLabel(initialLabel)
             panel.show()
         } catch is CancellationError {
             panel.close()
@@ -395,7 +401,6 @@ final class AppWorkflowCoordinator {
         retryable: Bool = true
     ) {
         guard !Task.isCancelled else { return }
-        panelStore.setProviderLabel(nil)
         panelStore.setContent(
             .error(TranslationPanelFailure(
                 summary: summary,

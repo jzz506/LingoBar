@@ -61,7 +61,11 @@ struct ProviderCoverageTests {
             _ = try await openAI(transport: transport)
                 .translate(Fixtures.request(), configuration: Fixtures.config())
         }
-        #expect(error == .requestRejected(status: 422))
+        guard case let .requestRejected(status, _, _) = error else {
+            Issue.record("expected requestRejected, got \(error)")
+            return
+        }
+        #expect(status == 422)
     }
 
     @Test("429 without Retry-After keeps nil")

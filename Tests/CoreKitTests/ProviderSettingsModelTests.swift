@@ -64,6 +64,34 @@ struct ProviderSettingsModelTests {
         #expect(reloaded.settings.providerConfigurations.allSatisfy { $0.options["apiKey"] == nil })
     }
 
+    @Test("model id, display name and endpoint metadata persist separately")
+    func modelIdentityPersistence() throws {
+        let (defaults, name) = try suite()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let credentials = InMemoryProviderCredentialStore()
+        let model = makeModel(defaults: defaults, credentials: credentials)
+        model.update(\.providerConfigurations, ProviderPresets.firstRun())
+        model.setProviderModel(
+            "commandcode",
+            model: "deepseek/deepseek-v4.1-flash",
+            displayName: "DeepSeek V4.1 Flash (latest)",
+            apiFormat: .openAI,
+            supportedEndpoints: ["/chat/completions", "/responses", "/messages"]
+        )
+
+        let reloaded = makeModel(defaults: defaults, credentials: credentials)
+        let provider = try #require(reloaded.provider(id: "commandcode"))
+        #expect(provider.model == "deepseek/deepseek-v4.1-flash")
+        #expect(provider.options["modelDisplayName"] == "DeepSeek V4.1 Flash (latest)")
+        #expect(provider.options["apiFormat"] == "openai")
+        #expect(provider.options["supportedEndpoints"] == "/chat/completions,/responses,/messages")
+
+        reloaded.setProviderModel("commandcode", model: "manual-model")
+        let manual = try #require(reloaded.provider(id: "commandcode"))
+        #expect(manual.model == "manual-model")
+        #expect(manual.options["modelDisplayName"] == nil)
+    }
+
     @Test("disabling the default provider clears the default")
     func disablingDefault() throws {
         let (defaults, name) = try suite()

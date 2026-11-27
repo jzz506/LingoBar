@@ -15,6 +15,7 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
     private let credentialStore: any ProviderCredentialStore
     private let timeout: TimeInterval
     private let requiresCredential: Bool
+    private let diagnostics: ProviderDiagnostics
 
     public init(
         id: String = "openai-compatible",
@@ -23,7 +24,8 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         transport: any HTTPTransport = URLSessionTransport(),
         credentialStore: any ProviderCredentialStore = KeychainProviderCredentialStore(),
         timeout: TimeInterval = 30,
-        requiresCredential: Bool = false
+        requiresCredential: Bool = false,
+        diagnostics: ProviderDiagnostics = ProviderDiagnostics()
     ) {
         self.descriptor = ProviderDescriptor(
             id: id,
@@ -35,6 +37,7 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         self.credentialStore = credentialStore
         self.timeout = timeout
         self.requiresCredential = requiresCredential
+        self.diagnostics = diagnostics
     }
 
     public func validate(configuration: ProviderConfig) throws {
@@ -61,14 +64,40 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         let body = try requestBody(for: request, configuration: configuration, stream: false)
         let httpRequest = makeHTTPRequest(url: endpoint, body: body, credential: credential)
 
+        let started = Date()
         let response: HTTPResponse
         do {
             response = try await transport.send(httpRequest)
         } catch {
-            throw map(error)
+            let mapped = map(error)
+            diagnostics.transportFailure(
+                mapped,
+                providerID: descriptor.id,
+                model: configuration.model ?? "",
+                endpoint: endpoint,
+                format: .openAI,
+                duration: Date().timeIntervalSince(started)
+            )
+            throw mapped
         }
 
-        try checkStatus(response.statusCode, headers: response.headers)
+        let duration = Date().timeIntervalSince(started)
+        let detail = ProviderHTTPErrorParser.parse(
+            status: response.statusCode,
+            headers: response.headers,
+            body: response.body
+        )
+        if !(200..<300).contains(response.statusCode) {
+            diagnostics.failure(
+                detail,
+                providerID: descriptor.id,
+                model: configuration.model ?? "",
+                endpoint: endpoint,
+                format: .openAI,
+                duration: duration
+            )
+        }
+        try checkStatus(response.statusCode, headers: response.headers, body: response.body)
         guard !response.body.isEmpty else {
             throw ProviderError.emptyResponse
         }
@@ -82,6 +111,14 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProviderError.emptyResponse
         }
+        diagnostics.success(
+            providerID: descriptor.id,
+            model: configuration.model ?? "",
+            endpoint: endpoint,
+            format: .openAI,
+            status: response.statusCode,
+            duration: duration
+        )
         return TranslationResult(
             providerID: descriptor.id,
             text: text,
@@ -103,6 +140,8 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
 
         return AsyncThrowingStream { continuation in
             let task = Task {
+                var lastStatus: Int?
+                var lastHeaders: [String: String] = [:]
                 do {
                     var parser = SSEParser()
                     var fullText = ""
@@ -115,6 +154,8 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
                         switch event {
                         case let .response(statusCode, headers):
                             sawResponse = true
+                            lastStatus = statusCode
+                            lastHeaders = headers
                             try checkStatus(statusCode, headers: headers)
                         case let .body(data):
                             guard sawResponse else {
@@ -159,6 +200,14 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
                     guard !fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                         throw ProviderError.emptyResponse
                     }
+                    diagnostics.success(
+                        providerID: descriptor.id,
+                        model: configuration.model ?? "",
+                        endpoint: endpoint,
+                        format: .openAI,
+                        status: lastStatus ?? 200,
+                        duration: 0
+                    )
                     continuation.yield(.completed(TranslationResult(
                         providerID: descriptor.id,
                         text: fullText,
@@ -169,7 +218,27 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
                 } catch is CancellationError {
                     continuation.finish(throwing: ProviderError.cancelled)
                 } catch {
-                    continuation.finish(throwing: map(error))
+                    let mapped = map(error)
+                    if let lastStatus, !(200..<300).contains(lastStatus) {
+                        diagnostics.failure(
+                            ProviderHTTPErrorParser.parse(status: lastStatus, headers: lastHeaders, body: Data()),
+                            providerID: descriptor.id,
+                            model: configuration.model ?? "",
+                            endpoint: endpoint,
+                            format: .openAI,
+                            duration: 0
+                        )
+                    } else if mapped != .cancelled {
+                        diagnostics.transportFailure(
+                            mapped,
+                            providerID: descriptor.id,
+                            model: configuration.model ?? "",
+                            endpoint: endpoint,
+                            format: .openAI,
+                            duration: 0
+                        )
+                    }
+                    continuation.finish(throwing: mapped)
                 }
             }
             continuation.onTermination = { _ in
@@ -222,7 +291,8 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         configuration: ProviderConfig,
         stream: Bool
     ) throws -> Data {
-        guard let model = configuration.model, !model.isEmpty else {
+        guard let model = configuration.model?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !model.isEmpty else {
             throw ProviderError.invalidConfiguration("model is required")
         }
         let payload = ChatRequest(
@@ -261,11 +331,14 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
         ]
     }
 
-    private func checkStatus(_ status: Int, headers: [String: String]) throws {
+    private func checkStatus(_ status: Int, headers: [String: String], body: Data? = nil) throws {
         guard (200..<300).contains(status) else {
-            let requestID = header(headers, "x-request-id")
-                ?? header(headers, "request-id")
-                ?? header(headers, "x-amzn-requestid")
+            let detail = ProviderHTTPErrorParser.parse(
+                status: status,
+                headers: headers,
+                body: body ?? Data()
+            )
+            let requestID = detail.requestID
             switch status {
             case 401:
                 throw ProviderError.unauthorized(status: status, requestID: requestID)
@@ -276,7 +349,11 @@ public struct OpenAICompatibleProvider: TranslationProvider, @unchecked Sendable
             case 500...599:
                 throw ProviderError.server(status: status, requestID: requestID)
             default:
-                throw ProviderError.requestRejected(status: status)
+                throw ProviderError.requestRejected(
+                    status: status,
+                    requestID: requestID,
+                    message: detail.message
+                )
             }
         }
     }

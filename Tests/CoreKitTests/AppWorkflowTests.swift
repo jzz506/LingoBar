@@ -154,7 +154,12 @@ private func makeFixture(
         try? registry.register(extra)
     }
     let resolvedConfigs = configs ?? [
-        ProviderConfig(id: provider.descriptor.id, name: "Mock", model: "mock", isEnabled: true)
+        ProviderConfig(
+            id: provider.descriptor.id,
+            name: provider.descriptor.displayName,
+            model: "mock",
+            isEnabled: true
+        )
     ]
     let settingsStore = InMemorySettingsStore()
     let deps = AppDependencies(
@@ -242,6 +247,25 @@ struct AppWorkflowTests {
         #expect(results.count == 1)
         #expect(results[0].text.contains("Hello LingoBar"))
         #expect(fixture.store.state.providerLabel == "Mock")
+    }
+
+    @Test("Failed translation keeps the configured provider identity")
+    func failureKeepsProviderLabel() async {
+        let provider = MockProvider(
+            id: "broken",
+            displayName: "Broken Provider",
+            failure: .connection("offline")
+        )
+        let fixture = makeFixture(provider: provider)
+        fixture.composition.dispatch(.selectionTranslation)
+        await fixture.composition.waitForCurrentWorkflow()
+
+        guard case let .error(failure) = fixture.store.state.content else {
+            Issue.record("expected an error, got \(fixture.store.state.content)")
+            return
+        }
+        #expect(failure.summary == "Translation failed")
+        #expect(fixture.store.state.providerLabel == "Broken Provider")
     }
 
     @Test("Selection translation via menu command uses the same workflow")

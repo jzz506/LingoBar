@@ -20,6 +20,7 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
     private let authorizationStyle: AuthorizationStyle
     private let requiresCredential: Bool
     private let defaultMaxTokens: Int
+    private let diagnostics: ProviderDiagnostics
 
     public init(
         id: String = "anthropic-compatible",
@@ -30,7 +31,8 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
         timeout: TimeInterval = 30,
         authorizationStyle: AuthorizationStyle = .xAPIKey,
         requiresCredential: Bool = false,
-        defaultMaxTokens: Int = 4096
+        defaultMaxTokens: Int = 4096,
+        diagnostics: ProviderDiagnostics = ProviderDiagnostics()
     ) {
         self.descriptor = ProviderDescriptor(
             id: id,
@@ -44,6 +46,7 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
         self.authorizationStyle = authorizationStyle
         self.requiresCredential = requiresCredential
         self.defaultMaxTokens = defaultMaxTokens
+        self.diagnostics = diagnostics
     }
 
     public func validate(configuration: ProviderConfig) throws {
@@ -72,13 +75,40 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
             body: body,
             credential: credential
         )
+        let started = Date()
+        let endpoint = try self.endpoint(for: configuration)
         let response: HTTPResponse
         do {
             response = try await transport.send(httpRequest)
         } catch {
-            throw map(error)
+            let mapped = map(error)
+            diagnostics.transportFailure(
+                mapped,
+                providerID: descriptor.id,
+                model: configuration.model ?? "",
+                endpoint: endpoint,
+                format: .anthropic,
+                duration: Date().timeIntervalSince(started)
+            )
+            throw mapped
         }
-        try checkStatus(response.statusCode, headers: response.headers)
+        let duration = Date().timeIntervalSince(started)
+        let detail = ProviderHTTPErrorParser.parse(
+            status: response.statusCode,
+            headers: response.headers,
+            body: response.body
+        )
+        if !(200..<300).contains(response.statusCode) {
+            diagnostics.failure(
+                detail,
+                providerID: descriptor.id,
+                model: configuration.model ?? "",
+                endpoint: endpoint,
+                format: .anthropic,
+                duration: duration
+            )
+        }
+        try checkStatus(response.statusCode, headers: response.headers, body: response.body)
         guard !response.body.isEmpty else { throw ProviderError.emptyResponse }
         let decoded: MessagesResponse
         do {
@@ -90,6 +120,14 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProviderError.emptyResponse
         }
+        diagnostics.success(
+            providerID: descriptor.id,
+            model: configuration.model ?? "",
+            endpoint: endpoint,
+            format: .anthropic,
+            status: response.statusCode,
+            duration: duration
+        )
         return TranslationResult(
             providerID: descriptor.id,
             text: text,
@@ -114,6 +152,8 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
 
         return AsyncThrowingStream { continuation in
             let task = Task {
+                var lastStatus: Int?
+                var lastHeaders: [String: String] = [:]
                 do {
                     var parser = SSEDataParser()
                     var fullText = ""
@@ -127,6 +167,8 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
                         switch event {
                         case let .response(statusCode, headers):
                             sawResponse = true
+                            lastStatus = statusCode
+                            lastHeaders = headers
                             try checkStatus(statusCode, headers: headers)
                         case let .body(data):
                             guard sawResponse else {
@@ -174,6 +216,14 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
                         outputTokens: outputTokens
                     )
                     continuation.yield(.usage(usage))
+                    diagnostics.success(
+                        providerID: descriptor.id,
+                        model: configuration.model ?? "",
+                        endpoint: diagnosticEndpoint(for: configuration),
+                        format: .anthropic,
+                        status: lastStatus ?? 200,
+                        duration: 0
+                    )
                     continuation.yield(.completed(TranslationResult(
                         providerID: descriptor.id,
                         text: fullText,
@@ -184,7 +234,27 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
                 } catch is CancellationError {
                     continuation.finish(throwing: ProviderError.cancelled)
                 } catch {
-                    continuation.finish(throwing: map(error))
+                    let mapped = map(error)
+                    if let lastStatus, !(200..<300).contains(lastStatus) {
+                        diagnostics.failure(
+                            ProviderHTTPErrorParser.parse(status: lastStatus, headers: lastHeaders, body: Data()),
+                            providerID: descriptor.id,
+                            model: configuration.model ?? "",
+                            endpoint: diagnosticEndpoint(for: configuration),
+                            format: .anthropic,
+                            duration: 0
+                        )
+                    } else if mapped != .cancelled {
+                        diagnostics.transportFailure(
+                            mapped,
+                            providerID: descriptor.id,
+                            model: configuration.model ?? "",
+                            endpoint: diagnosticEndpoint(for: configuration),
+                            format: .anthropic,
+                            duration: 0
+                        )
+                    }
+                    continuation.finish(throwing: mapped)
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -246,7 +316,7 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
         }
         let maxTokens = Int(configuration.options["maxTokens"] ?? "") ?? defaultMaxTokens
         let payload = MessagesRequest(
-            model: model,
+            model: model.trimmingCharacters(in: .whitespacesAndNewlines),
             max_tokens: min(max(1, maxTokens), 32_000),
             system: systemPrompt(for: request),
             messages: [.init(role: "user", content: userPrompt(for: request))],
@@ -284,11 +354,21 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
 
     // MARK: - Errors
 
-    private func checkStatus(_ status: Int, headers: [String: String]) throws {
+    private func diagnosticEndpoint(for configuration: ProviderConfig) -> URL {
+        (try? endpoint(for: configuration))
+            ?? configuration.baseURL
+            ?? defaultBaseURL
+            ?? Self.defaultBaseURL
+    }
+
+    private func checkStatus(_ status: Int, headers: [String: String], body: Data? = nil) throws {
         guard (200..<300).contains(status) else {
-            let requestID = headers.first {
-                $0.key.caseInsensitiveCompare("request-id") == .orderedSame
-            }?.value
+            let detail = ProviderHTTPErrorParser.parse(
+                status: status,
+                headers: headers,
+                body: body ?? Data()
+            )
+            let requestID = detail.requestID
             switch status {
             case 401:
                 throw ProviderError.unauthorized(status: status, requestID: requestID)
@@ -299,7 +379,11 @@ public struct AnthropicCompatibleProvider: TranslationProvider, @unchecked Senda
             case 500...599:
                 throw ProviderError.server(status: status, requestID: requestID)
             default:
-                throw ProviderError.requestRejected(status: status)
+                throw ProviderError.requestRejected(
+                    status: status,
+                    requestID: requestID,
+                    message: detail.message
+                )
             }
         }
     }

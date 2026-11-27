@@ -1,10 +1,10 @@
 # LingoBar
 
-> 版本：Phase 0.1 / P0-016 / 2026-11-26
+> 版本：Phase 0.1 / P0-017B / 2026-11-27
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-012 的骨架、核心基础设施、快捷键、取词、面板、Provider、编排、Apple Translation、截图坐标、Vision OCR、OCR 面板、菜单栏/设置/权限/日志均已实现；P0-013 完成验证与 Release 构建，但 CoreKit 覆盖率 78.85% < 80%，如实记为 BLOCKED；P0-014 的 17 个验收测试证明四条数据链路可运行；P0-015 建立 App Composition Root，把划词、输入、截图翻译、截图 OCR 四条链路接到 App action dispatcher；P0-016 新增阿里云百炼与 Command Code 两个正式 Provider，完成配置、Keychain、模型选择、默认路由与设置 UI。当前全量 381 tests 通过，四条链路保持 APP-LEVEL ENGINEERING VERIFIED；真实 API、真实 GUI、真实权限与真实截图仍全部 NOT RUN，因此产品级验收仍为 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-016 已完成。P0-017A 真实启动发现 SwiftUI `Settings` scene 自动打开空白窗；P0-017A-R1 已定位并改为 AppKit 生命周期，修复后启动 `windows=0`、仅状态栏。P0-017B 修复 Command Code 模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断；全量 390 tests 通过，Release 3.5 MB、arm64、ad-hoc 签名通过（SHA-256 `c69eb4c434093dd50f0eae68c5e6f7fcfcd8462490b4740fc498781f649d2c5f`）。Command Code 真实翻译仍需一次用户授权的受控重试；真实 API、真实 GUI、真实权限与真实截图仍 NOT RUN，产品级验收仍 BLOCKED；P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -80,7 +80,7 @@ scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-h
 build/                                     # 生成物，Git 忽略
 ```
 
-P0-016 完成两个正式 Provider 的工程接入：全量 **381 tests** 通过（TranslationKit 125 + OCRKit 33 + CoreKit 206 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release `.app` **3.4 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `49f1c3e98ecb445fa1d578be7da527b72e307abb6edf2a385f37e8ae1e846842`。四条链路在 App action dispatcher 层保持通过，证据见 [docs/APP_WORKFLOW_REPORT.md](docs/APP_WORKFLOW_REPORT.md)；P0-016 的接口事实见 [docs/PROVIDER_API_REFERENCE.md](docs/PROVIDER_API_REFERENCE.md)，实现与测试见 [docs/PROVIDER_IMPLEMENTATION_REPORT.md](docs/PROVIDER_IMPLEMENTATION_REPORT.md) 与 [docs/P0-016_TEST_REPORT.md](docs/P0-016_TEST_REPORT.md)。P0-013 的 CoreKit 覆盖率 **78.85%**（目标 80%，差 29 行）仍为 **BLOCKED**，原因是 ScreenCaptureKit/AX/Carbon/NSEvent/OSLog 系统适配器在无 GUI、无权限约束下无法执行；未排除文件、未伪造测试。Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59% 达标。Providers 页现在可配置、启用、保存 Key、选择模型与默认 Provider；真实 Key/网络请求、菜单栏显示、输入窗、选区覆盖层、NSPanel 钉住/失焦、权限提示、ScreenCaptureKit、AX 与剪贴板行为均为 USER GUI VERIFIED NOT RUN 或 NOT RUN。产品级验收仍为 BLOCKED，不用 Mock 结果冒充真实翻译。
+P0-017B 完成 Command Code 真实翻译失败的工程修复：模型 **id/展示名/`supported_endpoints`** 分离持久化，路由不再只看名称前缀；请求体只使用 API id；HTTP 400 的 OpenAI/Anthropic 错误 envelope、request id 与脱敏 message 写入 Diagnostics；失败面板保留实际 Provider identity，不再显示 `No provider`。全量 **390 tests** 通过（TranslationKit 130 + OCRKit 33 + CoreKit 210 + Acceptance 17）；`scripts/verify.sh --coverage` 退出 0；Release `.app` **3.5 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `c69eb4c434093dd50f0eae68c5e6f7fcfcd8462490b4740fc498781f649d2c5f`。四条 App 链路仍为 APP-LEVEL ENGINEERING VERIFIED。真实 Command Code 请求尚未在本次执行中重试，需一次用户授权的受控翻译确认；P0-013 的 CoreKit 覆盖率 **79.31%**（目标 80%）仍为 **BLOCKED**，原因是 ScreenCaptureKit/AX/Carbon/NSEvent/OSLog 系统适配器在无 GUI、无权限约束下无法执行；未排除文件、未伪造测试。Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59% 达标。真实 Key/网络请求、菜单栏显示、输入窗、选区覆盖层、NSPanel 钉住/失焦、权限提示、ScreenCaptureKit、AX 与剪贴板行为均为 USER GUI VERIFIED NOT RUN 或 NOT RUN。详细根因与受控重试步骤见 [docs/P0-017B_COMMAND_CODE_FIX_REPORT.md](docs/P0-017B_COMMAND_CODE_FIX_REPORT.md)。
 
 十份阶段文档：
 
