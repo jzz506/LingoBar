@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-017B / 2026-11-27
-日期：2026-11-27
-阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）+ P0-017B（Command Code 修复）
-结论：**P0-017B 已修复 Command Code 的模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断；390 tests、Release 3.5 MB、arm64、ad-hoc 签名通过。真实 Command Code 请求尚未重试，因此 LIVE API 仍为 NOT RUN；P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
+版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
+日期：2026-11-29
+阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）+ P0-017B（Command Code 修复）+ P0-017B-R2（模型身份根因修复）
+结论：**P0-017B-R2 用真实 400 与本地非敏感配置证明旧配置把展示名写入 `model`；已增加 catalog-backed 模型身份解析，请求前统一为 API id，歧义/未知拒绝发送，并覆盖 OpenAI/Anthropic 两路由。399 tests、Release 3.6 MB、arm64、ad-hoc 签名通过。真实 Command Code 请求尚未重试，LIVE API 仍为 NOT RUN；P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -484,3 +484,14 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - **ROOT CAUSE：PARTIAL**。代码级缺陷已 VERIFIED；旧构建没有记录 400 响应体，服务器具体错误码无法从现有证据证明。需一次用户授权的受控真实重试；在此之前真实 Command Code 翻译为 **NOT RUN**。
 - 覆盖率：P0-013 CoreKit 79.31% < 80% 保持 BLOCKED；本次新增测试未降低门槛、未排除系统适配器。
 - 详见 [docs/P0-017B_COMMAND_CODE_FIX_REPORT.md](docs/P0-017B_COMMAND_CODE_FIX_REPORT.md)。
+## 22. P0-017B-R2 模型身份根因修复（2026-11-29）
+
+- 真实失败（用户 GUI）：HTTP 400，错误 `Model "DeepSeek V4.1 Flash (latest)" ... is not supported on this endpoint.`，Request ID `a6204a7f082b9e4d-SJC`。
+- App/commit 对应：失败前 HEAD `63ef8a1`；`build/LingoBar.app` 可执行 SHA-256 `c69eb4c...` 与 P0-017B 报告一致，确认不是旧 bundle。
+- **根因 VERIFIED**：非敏感 Preferences 中 Command Code `model` 为 `"DeepSeek V4.1 Flash (latest)\n\nDeepSeek V4.1 Flash (latest)\n\nDeepSeek V4.1 Flash (latest)"`，无 `modelDisplayName`/`supportedEndpoints`；旧 `refreshModels` 只做 exact id/displayName 匹配，三连串不匹配也不报错；工作流直接把该值交给 `ChatRequest.model`。
+- 修复：新增 `ProviderModelIdentityResolver`（换行拆分、空白折叠、精确 id 优先、displayName 唯一映射、歧义/未知拒绝）；请求前修复 `model`、`modelDisplayName`、`apiFormat`、`supportedEndpoints` 并回写；设置 `refreshModels` 复用同一 normalizer；失败不发送 Provider 请求，显示 `Model selection needs attention`。
+- 两条路由：均使用 catalog 的 `apiFormat`/`supported_endpoints`，不使用名称前缀；仅 `/responses` 或未知拒绝，不静默降级。
+- 测试：新增 `ProviderModelIdentityTests` 6 个、`AppWorkflowTests` 2 个、`ProviderSettingsModelTests` 1 个；全量 **399 passed**（CoreKit 213 + TranslationKit 136 + OCRKit 33 + Acceptance 17）。
+- 构建：`bash scripts/verify.sh` 退出 0；Release 3.6 MB、arm64、Info.plist、ad-hoc 签名通过；可执行 SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`。
+- 真实 Command Code 翻译仍 **NOT RUN**，需一次用户授权的受控重试；旧 400 的服务器 error envelope 仍 **UNVERIFIED**（本轮已能解析并记录后续 envelope）。
+- 交付：`docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md`。P1 未启动。

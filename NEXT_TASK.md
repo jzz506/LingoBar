@@ -1,7 +1,7 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-017B / 2026-11-27
-状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已修复并验证启动 `windows=0`；P0-017B 已修复 Command Code 模型身份/路由/Provider label/诊断，390 tests 与 Release 通过。真实 Command Code 翻译等待一次受控重试；菜单点击与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 验收与受控重试。
+版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
+状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已修复并验证启动 `windows=0`；P0-017B 修复 Command Code 模型身份/路由/Provider label/诊断；P0-017B-R2 用真实 400 与本地配置证明展示名进入 `model`，并增加请求前目录归一化，399 tests 与 Release 通过。真实 Command Code 翻译等待一次受控重试；菜单点击与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 验收与受控重试。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -288,7 +288,18 @@ P0-015 App Composition Root 与四条链路接线
 - 测试：390 passed（CoreKit 210 + TranslationKit 130 + OCRKit 33 + Acceptance 17）；新增 5 个 diagnostics 测试、失败 label、模型身份持久化。
 - 构建：`scripts/verify.sh --coverage` 退出 0；Release 3.5 MB、arm64、ad-hoc、SHA-256 `c69eb4c434093dd50f0eae68c5e6f7fcfcd8462490b4740fc498781f649d2c5f`。
 - **根因状态：PARTIAL**。代码级缺陷已修复；旧构建未记录 400 响应体，服务器具体错误码未证明。
-- 下一步：按 `docs/P0-017B_COMMAND_CODE_FIX_REPORT.md` 第 6 节执行一次受控真实重试；成功前 LIVE API = NOT RUN。P1 未启动。
+- 下一步：按 `docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md` 第 8 节执行一次受控真实重试；成功前 LIVE API = NOT RUN。P1 未启动。
+> R2 更新（2026-11-29）：P0-017B 的“根因 PARTIAL”已由 P0-017B-R2 升级为 **VERIFIED**。真实 400 的 `model` 是展示名，本地非敏感配置中该值重复三次；新增 `ProviderModelIdentityResolver` 在请求前映射为唯一 API id，歧义/未知拒绝发送。详细见 `docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md`。
+
+
+
+## 1.9 P0-017B-R2 模型身份根因修复
+
+- 分支：`feature/p0-017b-r2-model-identity`，基于 P0-017B `63ef8a1`。
+- 根因：旧配置把展示名（重复三次）写进 `ProviderConfig.model`；P0-017B 的 refresh 只做 exact 匹配，未迁移；请求体原样发送展示名，服务器 400。
+- 修复：`ProviderModelIdentityResolver` 请求前读取 catalog，拆分换行候选、归一化空白/大小写、精确 id 优先、displayName 唯一映射；唯一才替换并回写 `model/modelDisplayName/apiFormat/supportedEndpoints`；歧义/未知则阻止请求并显示 `Model selection needs attention`。设置页 Refresh 复用同一 normalizer。
+- 测试：399 passed（CoreKit 213 + TranslationKit 136 + OCRKit 33 + Acceptance 17）；Release 3.6 MB、arm64、ad-hoc、SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`。
+- 真实 Command Code 翻译：**NOT RUN**，等待一次受控重试；P0-013 CoreKit 79.31% 仍 BLOCKED。
 
 ## 2. P0 之后
 

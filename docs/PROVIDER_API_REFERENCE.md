@@ -166,3 +166,16 @@ Command Code `/models` 条目必须同时保留：
 4. 仅 `/responses` 或空 → 拒绝，提示用户显式选择，不静默降级。
 
 请求必须使用 `id`。旧实现把展示名与 id 混在同一个 `model` 字段中，没有阻止展示名进入请求；P0-017B 已把 `model`、`modelDisplayName`、`apiFormat`、`supportedEndpoints` 分开保存。官方错误 envelope 的 `type/code/param/message` 与 request id 会被解析并脱敏写入 Diagnostics；不得记录 Key、Authorization、原文或完整 body。
+
+### 8.1 旧配置迁移（P0-017B-R2，2026-11-29）
+
+真实 400 证明：旧配置可能把展示名（甚至重复三次）写入 `model`。因此“保存时分开字段”还不够，请求前必须做 catalog-backed 归一化：
+
+1. 对 `alibaba` / `commandcode`，请求前读取 `/models`（短缓存）。
+2. 将 `model` 按换行拆分、去空行、折叠空白、去重；先精确匹配 id。
+3. 再按 id/displayName 归一化匹配；只接受唯一命中。
+4. 唯一命中 → 更新 `model`、`modelDisplayName`、`apiFormat`、`supportedEndpoints` 并持久化。
+5. 0 命中或多命中 → 阻止请求，要求重新选择；不得猜测、不得发送展示名。
+6. 已带独立 `modelDisplayName` 且 `model != displayName` 的新配置直接通过，不重复查目录。
+
+两条路由（OpenAI `/chat/completions`、Anthropic `/messages`）都使用归一化后的同一个 API id；协议由 catalog 元数据决定，不由展示名决定。

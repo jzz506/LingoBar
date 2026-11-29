@@ -92,6 +92,37 @@ struct ProviderSettingsModelTests {
         #expect(manual.options["modelDisplayName"] == nil)
     }
 
+    @Test("catalog refresh repairs a legacy display-name model selection")
+    func refreshRepairsLegacySelection() async throws {
+        let (defaults, name) = try suite()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let catalog = FakeProviderCatalog(result: .success([
+            ProviderModelDescriptor(
+                id: "deepseek/deepseek-v4.1-flash",
+                displayName: "DeepSeek V4.1 Flash (latest)",
+                apiFormat: .openAI,
+                supportedEndpoints: ["/chat/completions", "/responses", "/messages"]
+            )
+        ]))
+        let model = makeModel(
+            defaults: defaults,
+            credentials: InMemoryProviderCredentialStore(),
+            catalog: catalog
+        )
+        model.update(\.providerConfigurations, ProviderPresets.firstRun())
+        model.setProviderModel(
+            "commandcode",
+            model: "DeepSeek V4.1 Flash (latest)\n\nDeepSeek V4.1 Flash (latest)"
+        )
+
+        await model.refreshModels(for: "commandcode")
+
+        let repaired = try #require(model.provider(id: "commandcode"))
+        #expect(repaired.model == "deepseek/deepseek-v4.1-flash")
+        #expect(repaired.options["modelDisplayName"] == "DeepSeek V4.1 Flash (latest)")
+        #expect(model.status(for: "commandcode")?.contains("restored API model ID") == true)
+    }
+
     @Test("disabling the default provider clears the default")
     func disablingDefault() throws {
         let (defaults, name) = try suite()

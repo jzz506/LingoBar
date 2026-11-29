@@ -122,6 +122,7 @@ final class AppComposition {
         let overlay = AppKitSelectionOverlay()
 
         let credentials = KeychainProviderCredentialStore()
+        let catalog = DefaultProviderCatalogService(credentialStore: credentials)
         let registry = ProviderRegistry()
         try? registry.register(MockProvider())
         try? registry.register(LocalOpenAIProvider(service: .ollama))
@@ -142,7 +143,8 @@ final class AppComposition {
                 panelPresenter: panel,
                 inputPresenter: input,
                 selectionPresenter: overlay,
-                hotkeyRegistrar: NoopHotkeyRegistrar()
+                hotkeyRegistrar: NoopHotkeyRegistrar(),
+                modelIdentityResolver: ProviderModelIdentityResolver(catalog: catalog)
             ),
             settingsModel: settingsModel,
             panelController: panel,

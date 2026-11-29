@@ -268,16 +268,27 @@ public final class SettingsModel: ObservableObject {
             let models = try await catalog.listModels(configuration: configuration)
             providerModels[id] = models
             if let current = provider(id: id)?.model,
-               let item = models.first(where: { $0.id == current || $0.displayName == current }) {
-                setProviderModel(
-                    id,
-                    model: item.id,
-                    displayName: item.displayName,
-                    apiFormat: item.apiFormat,
-                    supportedEndpoints: item.supportedEndpoints
-                )
+               !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                do {
+                    let item = try ProviderModelSelectionNormalizer.resolve(
+                        selection: current,
+                        in: models
+                    )
+                    setProviderModel(
+                        id,
+                        model: item.id,
+                        displayName: item.displayName,
+                        apiFormat: item.apiFormat,
+                        supportedEndpoints: item.supportedEndpoints
+                    )
+                    providerStatus[id] = "\(models.count) models available; restored API model ID."
+                } catch {
+                    setProviderModel(id, model: "")
+                    providerStatus[id] = "\(models.count) models available. The saved model was not unique; choose again."
+                }
+            } else {
+                providerStatus[id] = "\(models.count) models available."
             }
-            providerStatus[id] = "\(models.count) models available."
         } catch {
             providerStatus[id] = Self.safeMessage(for: error)
         }

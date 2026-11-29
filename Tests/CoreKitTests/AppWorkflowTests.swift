@@ -115,6 +115,7 @@ private final class RecordingWriter: OCRTextWriting, @unchecked Sendable {
 private struct Fixture {
     let composition: AppComposition
     let store: TranslationPanelStore
+    let settingsStore: InMemorySettingsStore
     let panel: FakePanelPresenter
     let input: FakeInputPresenter
     let selectionPresenter: FakeSelectionPresenter
@@ -123,6 +124,50 @@ private struct Fixture {
     let writer: RecordingWriter
     let provider: MockProvider
     let configs: [ProviderConfig]
+}
+
+private final class CapturingProvider: TranslationProvider, @unchecked Sendable {
+    let descriptor: ProviderDescriptor
+    private let lock = NSLock()
+    private var recorded: [String?] = []
+
+    init(id: String = "commandcode", displayName: String = "Command Code") {
+        self.descriptor = ProviderDescriptor(
+            id: id,
+            displayName: displayName,
+            capabilities: [.nonStreaming, .streaming]
+        )
+    }
+
+    var models: [String?] {
+        lock.withLock { recorded }
+    }
+
+    func validate(configuration: ProviderConfig) throws {}
+
+    func translate(
+        _ request: TranslationRequest,
+        configuration: ProviderConfig
+    ) async throws -> TranslationResult {
+        lock.withLock { recorded.append(configuration.model) }
+        return TranslationResult(providerID: descriptor.id, text: "translated", isStreaming: false)
+    }
+
+    func stream(
+        _ request: TranslationRequest,
+        configuration: ProviderConfig
+    ) throws -> AsyncThrowingStream<ProviderEvent, Error> {
+        lock.withLock { recorded.append(configuration.model) }
+        return AsyncThrowingStream { $0.finish() }
+    }
+}
+
+private struct StubModelCatalog: ProviderCatalogProviding {
+    let models: [ProviderModelDescriptor]
+
+    func listModels(configuration: ProviderConfig) async throws -> [ProviderModelDescriptor] {
+        models
+    }
 }
 
 @MainActor
@@ -134,7 +179,9 @@ private func makeFixture(
     configs: [ProviderConfig]? = nil,
     provider: MockProvider = MockProvider(),
     extraProviders: [any TranslationProvider] = [],
-    hotkeyRegistrar: any HotkeyRegistrar = NoopHotkeyRegistrar()
+    hotkeyRegistrar: any HotkeyRegistrar = NoopHotkeyRegistrar(),
+    settings: AppSettings? = nil,
+    modelIdentityResolver: (any ProviderModelIdentityResolving)? = nil
 ) -> Fixture {
     let store = TranslationPanelStore(settings: .defaults)
     let panel = FakePanelPresenter(store: store)
@@ -162,6 +209,9 @@ private func makeFixture(
         )
     ]
     let settingsStore = InMemorySettingsStore()
+    if let settings {
+        try? settingsStore.save(settings)
+    }
     let deps = AppDependencies(
         settingsStore: settingsStore,
         providerRegistry: registry,
@@ -174,7 +224,8 @@ private func makeFixture(
         panelPresenter: panel,
         inputPresenter: input,
         selectionPresenter: presenter,
-        hotkeyRegistrar: hotkeyRegistrar
+        hotkeyRegistrar: hotkeyRegistrar,
+        modelIdentityResolver: modelIdentityResolver
     )
     let composition = AppComposition(
         dependencies: deps,
@@ -183,6 +234,7 @@ private func makeFixture(
     return Fixture(
         composition: composition,
         store: store,
+        settingsStore: settingsStore,
         panel: panel,
         input: input,
         selectionPresenter: presenter,
@@ -462,7 +514,6 @@ struct AppWorkflowTests {
 
     @Test("A configured default provider routes to that provider only")
     func defaultProviderRouting() async {
-        let first = MockProvider(id: "first", displayName: "First", prefix: "[FIRST] ")
         let second = MockProvider(id: "second", displayName: "Second", prefix: "[SECOND] ")
         let configs = [
             ProviderConfig(id: "first", name: "First", model: "mock", isEnabled: true, sortOrder: 0),
@@ -482,5 +533,92 @@ struct AppWorkflowTests {
         #expect(results.map(\.providerID) == ["second"])
         #expect(results.first?.text.contains("[SECOND]") == true)
         #expect(results.first?.text.contains("[FIRST]") == false)
+    }
+
+    @Test("Legacy display-name model is repaired to the API id before any request")
+    func legacyDisplayNameIsResolvedBeforeRequest() async {
+        let descriptor = ProviderModelDescriptor(
+            id: "deepseek/deepseek-v4.1-flash",
+            displayName: "DeepSeek V4.1 Flash (latest)",
+            apiFormat: .openAI,
+            supportedEndpoints: ["/chat/completions", "/responses", "/messages"]
+        )
+        let legacy = ProviderConfig(
+            id: "commandcode",
+            name: "Command Code",
+            model: "DeepSeek V4.1 Flash (latest)\n\nDeepSeek V4.1 Flash (latest)\n\nDeepSeek V4.1 Flash (latest)",
+            options: ["providerType": "commandcode", "apiFormat": "openai"],
+            isEnabled: true
+        )
+        let settings = AppSettings(
+            providerConfigurations: [legacy],
+            defaultProviderID: "commandcode"
+        )
+        let recording = CapturingProvider()
+        let resolver = ProviderModelIdentityResolver(
+            catalog: StubModelCatalog(models: [descriptor])
+        )
+        let fixture = makeFixture(
+            configs: [legacy],
+            extraProviders: [recording],
+            settings: settings,
+            modelIdentityResolver: resolver
+        )
+
+        fixture.composition.workflow.submitInput("hello")
+        await fixture.composition.waitForCurrentWorkflow()
+
+        #expect(recording.models == ["deepseek/deepseek-v4.1-flash"])
+        let reloaded = fixture.settingsStore.load().providerConfigurations
+        #expect(reloaded.first?.model == "deepseek/deepseek-v4.1-flash")
+        #expect(reloaded.first?.options["modelDisplayName"] == "DeepSeek V4.1 Flash (latest)")
+        if case .results = fixture.store.state.content {} else {
+            Issue.record("expected translation results, got \(fixture.store.state.content)")
+        }
+    }
+
+    @Test("An ambiguous legacy model blocks the request and asks for reselection")
+    func ambiguousLegacyModelDoesNotSendRequest() async {
+        let descriptorA = ProviderModelDescriptor(
+            id: "deepseek/a",
+            displayName: "DeepSeek V4.1 Flash (latest)"
+        )
+        let descriptorB = ProviderModelDescriptor(
+            id: "deepseek/b",
+            displayName: "DeepSeek V4.1 Flash (latest)"
+        )
+        let legacy = ProviderConfig(
+            id: "commandcode",
+            name: "Command Code",
+            model: "DeepSeek V4.1 Flash (latest)",
+            options: ["providerType": "commandcode"],
+            isEnabled: true
+        )
+        let settings = AppSettings(
+            providerConfigurations: [legacy],
+            defaultProviderID: "commandcode"
+        )
+        let recording = CapturingProvider()
+        let resolver = ProviderModelIdentityResolver(
+            catalog: StubModelCatalog(models: [descriptorA, descriptorB])
+        )
+        let fixture = makeFixture(
+            configs: [legacy],
+            extraProviders: [recording],
+            settings: settings,
+            modelIdentityResolver: resolver
+        )
+
+        fixture.composition.workflow.submitInput("hello")
+        await fixture.composition.waitForCurrentWorkflow()
+
+        #expect(recording.models.isEmpty)
+        guard case let .error(failure) = fixture.store.state.content else {
+            Issue.record("expected a configuration error, got \(fixture.store.state.content)")
+            return
+        }
+        #expect(failure.summary == "Model selection needs attention")
+        #expect(failure.detail?.contains("more than one") == true)
+        #expect(fixture.settingsStore.load().providerConfigurations.first?.model == "DeepSeek V4.1 Flash (latest)")
     }
 }

@@ -52,6 +52,9 @@ struct AppDependencies {
     let inputPresenter: any InputTranslationPresenting
     let selectionPresenter: any SelectionRegionPresenting
     let hotkeyRegistrar: any HotkeyRegistrar
+    /// Optional so lightweight test harnesses can omit catalog access. Production
+    /// always installs this to validate a persisted model ID before translation.
+    var modelIdentityResolver: (any ProviderModelIdentityResolving)? = nil
 }
 
 /// Deliberately refuses registration until the app has a user-facing shortcut

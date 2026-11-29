@@ -262,7 +262,7 @@ final class AppWorkflowCoordinator {
     }
 
     private func translate(_ text: String, providerSuffix: String?) async {
-        let settings = dependencies.settingsStore.load()
+        var settings = dependencies.settingsStore.load()
         let configured = settings.providerConfigurations.isEmpty
             ? dependencies.providerConfigurations
             : settings.providerConfigurations
@@ -282,6 +282,45 @@ final class AppWorkflowCoordinator {
         }
 
         panelStore.setOCRCopyFeedback(nil)
+        panelStore.setProviderLabel(
+            enabled.map(\.name).joined(separator: " · ") + (providerSuffix ?? "")
+        )
+        panelStore.setContent(.loading)
+        panel.show()
+
+        // A legacy configuration can contain a display name in `model`. Do not
+        // send any request until the catalog has mapped it to a unique API ID.
+        if let resolver = dependencies.modelIdentityResolver {
+            do {
+                var resolved: [ProviderConfig] = []
+                resolved.reserveCapacity(enabled.count)
+                for configuration in enabled {
+                    resolved.append(try await resolver.resolve(configuration))
+                }
+                if resolved != enabled {
+                    enabled = resolved
+                    if !settings.providerConfigurations.isEmpty {
+                        var updated = settings.providerConfigurations
+                        let byID = Dictionary(uniqueKeysWithValues: resolved.map { ($0.id, $0) })
+                        for index in updated.indices {
+                            if let replacement = byID[updated[index].id] {
+                                updated[index] = replacement
+                            }
+                        }
+                        settings.providerConfigurations = updated
+                        try? dependencies.settingsStore.save(settings)
+                    }
+                }
+            } catch {
+                showError(
+                    summary: "Model selection needs attention",
+                    detail: Self.safeDescription(of: error),
+                    retryable: false
+                )
+                return
+            }
+        }
+
         let initialLabels = enabled.map { provider -> String in
             if enabled.count == 1,
                let modelName = provider.options["modelDisplayName"],
@@ -292,8 +331,7 @@ final class AppWorkflowCoordinator {
         }
         let initialLabel = initialLabels.joined(separator: " · ") + (providerSuffix ?? "")
         panelStore.setProviderLabel(initialLabel)
-        panelStore.setContent(.loading)
-        panel.show()
+        panelStore.show()
 
         let request = TranslationRequest(
             text: text,

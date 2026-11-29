@@ -5,6 +5,8 @@
 基线：`6946772`（P0-017A-R1 修复后）
 范围：仅修复 Command Code 真实翻译失败、Provider identity 与诊断缺失；不进入 P1。
 
+> **R2 更新（2026-11-29）**：本报告的 ROOT CAUSE 当时为 PARTIAL；P0-017B-R2 用真实 400 与本地非敏感配置确认旧配置把展示名（重复三次）写入 `model`，请求体原样发送。修复见 [P0-017B_R2_MODEL_IDENTITY_REPORT.md](P0-017B_R2_MODEL_IDENTITY_REPORT.md)。
+
 ## 1. 结论
 
 **ROOT CAUSE：PARTIAL（代码路径已修复，服务器 400 的具体 envelope 未取得）。**
