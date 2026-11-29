@@ -36,10 +36,10 @@ public extension LogLevel {
 
     var label: String {
         switch self {
-        case .debug: return "Debug"
-        case .info: return "Info"
-        case .warning: return "Warning"
-        case .error: return "Error"
+        case .debug: return L10n.debugLevel
+        case .info: return L10n.infoLevel
+        case .warning: return L10n.warningLevel
+        case .error: return L10n.errorLevel
         }
     }
 }

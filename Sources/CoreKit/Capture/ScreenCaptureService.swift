@@ -26,13 +26,13 @@ extension ScreenCaptureError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return "Screen recording permission is required."
+            return L10n.screenRecordingPermissionRequired
         case let .noDisplay(id):
-            return "Display \(id) is no longer available."
+            return L10n.displayUnavailable(id)
         case .invalidSelection:
-            return "The selected region is empty."
+            return L10n.emptySelection
         case let .captureFailed(reason):
-            return "Screen capture failed: \(reason)"
+            return L10n.screenCaptureFailedReason(reason)
         }
     }
 }

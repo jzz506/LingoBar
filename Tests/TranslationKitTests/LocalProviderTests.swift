@@ -84,7 +84,7 @@ struct LocalProviderTests {
                 )
             )
         }
-        #expect(error == .connection("local Ollama server unavailable; is it running?"))
+        #expect(error == .connection(L10n.localServerUnavailable("Ollama")))
     }
 
     @Test("missing model is a configuration error")

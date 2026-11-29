@@ -26,13 +26,13 @@ public enum PanelPositioningMode: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .nearMouse: return "Near Mouse"
-        case .center: return "Center"
-        case .top: return "Top"
-        case .bottom: return "Bottom"
-        case .left: return "Left"
-        case .right: return "Right"
-        case .previous: return "Previous Position"
+        case .nearMouse: return L10n.positionNearMouse
+        case .center: return L10n.positionCenter
+        case .top: return L10n.positionTop
+        case .bottom: return L10n.positionBottom
+        case .left: return L10n.positionLeft
+        case .right: return L10n.positionRight
+        case .previous: return L10n.positionPrevious
         }
     }
 }

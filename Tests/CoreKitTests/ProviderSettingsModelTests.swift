@@ -120,7 +120,7 @@ struct ProviderSettingsModelTests {
         let repaired = try #require(model.provider(id: "commandcode"))
         #expect(repaired.model == "deepseek/deepseek-v4.1-flash")
         #expect(repaired.options["modelDisplayName"] == "DeepSeek V4.1 Flash (latest)")
-        #expect(model.status(for: "commandcode")?.contains("restored API model ID") == true)
+        #expect(model.status(for: "commandcode")?.contains("已恢复 API 模型 ID") == true)
     }
 
     @Test("disabling the default provider clears the default")
@@ -148,7 +148,7 @@ struct ProviderSettingsModelTests {
         #expect(try credentials.apiKey(for: "alibaba") == "synthetic-key")
         #expect(model.hasAPIKey(for: "alibaba"))
         #expect(model.apiKeyDrafts["alibaba"] == "")
-        #expect(model.status(for: "alibaba") == "API key saved in Keychain.")
+        #expect(model.status(for: "alibaba") == L10n.apiKeySaved)
 
         model.removeAPIKey("alibaba")
         #expect(try credentials.apiKey(for: "alibaba") == nil)
@@ -172,10 +172,10 @@ struct ProviderSettingsModelTests {
 
         await model.refreshModels(for: "alibaba")
         #expect(model.providerModels["alibaba"]?.map(\.id) == ["qwen3.8-flash"])
-        #expect(model.status(for: "alibaba") == "1 models available.")
+        #expect(model.status(for: "alibaba") == L10n.modelsAvailable(1))
 
         await model.testConnection(for: "alibaba")
-        #expect(model.status(for: "alibaba") == "Connected — 1 models available.")
+        #expect(model.status(for: "alibaba") == L10n.connectedModels(1))
         #expect(catalog.requestedIDs == ["alibaba", "alibaba"])
     }
 
@@ -191,7 +191,7 @@ struct ProviderSettingsModelTests {
         )
         model.update(\.providerConfigurations, ProviderPresets.firstRun())
         await model.testConnection(for: "alibaba")
-        #expect(model.status(for: "alibaba") == "The provider rejected the API key.")
+        #expect(model.status(for: "alibaba") == L10n.providerRejectedKey)
     }
 
     @Test("endpoint editor rejects remote HTTP and credential query strings")
@@ -204,7 +204,7 @@ struct ProviderSettingsModelTests {
 
         model.setProviderBaseURL("alibaba", value: "http://example.com/v1")
         #expect(model.provider(id: "alibaba")?.baseURL == original)
-        #expect(model.status(for: "alibaba")?.contains("https") == true)
+        #expect(model.status(for: "alibaba")?.contains("HTTPS") == true)
 
         model.setProviderBaseURL("alibaba", value: "https://example.com/v1?api_key=secret")
         #expect(model.provider(id: "alibaba")?.baseURL == original)

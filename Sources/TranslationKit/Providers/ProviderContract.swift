@@ -74,54 +74,50 @@ extension ProviderError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .invalidConfiguration(reason):
-            return "Invalid provider configuration: \(reason)"
+            return L10n.invalidProviderConfiguration(reason)
         case let .unknownProvider(id):
-            return "Unknown provider: \(id)"
+            return L10n.unknownProvider(id)
         case let .duplicateProvider(id):
-            return "Duplicate provider identifier: \(id)"
+            return L10n.duplicateProvider(id)
         case let .providerDisabled(id):
-            return "Provider is disabled: \(id)"
+            return L10n.providerDisabled(id)
         case .missingCredential:
-            return "This provider requires an API key."
+            return L10n.missingCredential
         case .credentialUnavailable:
-            return "The API key could not be read from Keychain."
+            return L10n.credentialUnavailable
         case let .invalidEndpoint(reason):
-            return "Invalid endpoint: \(reason)"
+            return L10n.invalidEndpoint + " \(reason)"
         case .insecureEndpoint:
-            return "Endpoint must use HTTPS unless it is a loopback address."
+            return L10n.insecureEndpoint
         case let .unauthorized(status, requestID):
-            return "Authentication failed (HTTP \(status)\(requestID.map { ", request \($0)" } ?? "")). Check the API key."
+            return L10n.providerUnauthorized(status, requestID)
         case let .forbidden(status, requestID):
-            return "Permission denied (HTTP \(status)\(requestID.map { ", request \($0)" } ?? ""))."
+            return L10n.providerForbidden(status, requestID)
         case let .rateLimited(retryAfter):
             if let retryAfter {
-                return "Rate limited. Retry after \(Int(retryAfter.rounded(.up))) seconds."
+                return L10n.providerRateLimited(Int(retryAfter.rounded(.up)))
             }
-            return "Rate limited by the provider."
+            return L10n.providerRateLimited(nil)
         case let .server(status, requestID):
-            return "Provider server error (HTTP \(status)\(requestID.map { ", request \($0)" } ?? ""))."
+            return L10n.providerServerError(status, requestID)
         case let .requestRejected(status, requestID, message):
-            var text = "Provider rejected the request (HTTP \(status)"
-            if let requestID { text += ", request \(requestID)" }
-            text += ")."
-            if let message, !message.isEmpty { text += " \(message)" }
-            return text
+            return L10n.providerRejectedRequest(status, requestID, message)
         case .timeout:
-            return "The provider request timed out."
+            return L10n.providerTimedOut
         case .cancelled:
-            return "The provider request was cancelled."
+            return L10n.providerCancelled
         case let .connection(reason):
-            return "Could not connect to the provider: \(reason)"
+            return L10n.providerConnectionFailed(reason)
         case let .decoding(reason):
-            return "Could not decode the provider response: \(reason)"
+            return L10n.providerDecodingFailed(reason)
         case .emptyResponse:
-            return "The provider returned an empty response."
+            return L10n.providerEmptyResponse
         case .responseTooLarge:
-            return "The provider response exceeded the size limit."
+            return L10n.providerResponseTooLarge
         case .streamIncomplete:
-            return "The provider stream ended before completion."
+            return L10n.providerStreamIncomplete
         case let .unsupported(reason):
-            return "Unsupported provider operation: \(reason)"
+            return L10n.unsupportedProviderOperation(reason)
         }
     }
 }

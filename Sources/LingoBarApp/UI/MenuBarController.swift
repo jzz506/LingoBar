@@ -16,14 +16,14 @@ public enum MenuBarCommand: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .selectionTranslation: return "Translate Selection"
-        case .inputTranslation: return "Translate Input…"
-        case .screenshotTranslation: return "Translate Screenshot"
-        case .screenshotOCR: return "Screenshot OCR"
-        case .silentScreenshotOCR: return "Silent Screenshot OCR"
-        case .settings: return "Settings…"
-        case .about: return "About LingoBar"
-        case .quit: return "Quit LingoBar"
+        case .selectionTranslation: return L10n.translateSelection
+        case .inputTranslation: return L10n.translateInput
+        case .screenshotTranslation: return L10n.translateScreenshot
+        case .screenshotOCR: return L10n.screenshotOCR
+        case .silentScreenshotOCR: return L10n.silentScreenshotOCR
+        case .settings: return L10n.settingsMenu
+        case .about: return L10n.aboutApp
+        case .quit: return L10n.quitApp
         }
     }
 }
@@ -118,8 +118,8 @@ public final class MenuBarController {
     public func install() {
         guard !isInstalled else { return }
         let handle = factory.makeStatusItem()
-        handle.setImage(NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "LingoBar"))
-        handle.setToolTip("LingoBar")
+        handle.setImage(NSImage(systemSymbolName: "character.bubble", accessibilityDescription: L10n.appName))
+        handle.setToolTip(L10n.appName)
         let menu = buildMenu()
         handle.menu = menu
         self.handle = handle
@@ -144,10 +144,10 @@ public final class MenuBarController {
     }
 
     private func buildMenu() -> NSMenu {
-        let menu = NSMenu(title: "LingoBar")
+        let menu = NSMenu(title: L10n.appName)
         menu.autoenablesItems = false
 
-        let header = NSMenuItem(title: "LingoBar", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L10n.appName, action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -164,7 +164,7 @@ public final class MenuBarController {
             item.representedObject = command.rawValue
             item.isEnabled = actions[command] != nil
             if actions[command] == nil {
-                item.toolTip = "Not available in this build"
+                item.toolTip = L10n.unavailable
             }
             menu.addItem(item)
         }

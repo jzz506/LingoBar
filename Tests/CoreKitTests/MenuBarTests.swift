@@ -69,16 +69,16 @@ struct MenuBarTests {
 
         let menu = try #require(controller.menuForTesting)
         let titles = menu.items.map(\.title)
-        #expect(titles.contains("Translate Selection"))
-        #expect(titles.contains("Screenshot OCR"))
-        #expect(titles.contains("Settings…"))
-        #expect(titles.contains("Quit LingoBar"))
+        #expect(titles.contains(L10n.translateSelection))
+        #expect(titles.contains(L10n.screenshotOCR))
+        #expect(titles.contains(L10n.settingsMenu))
+        #expect(titles.contains(L10n.quitApp))
 
-        let selection = try #require(menu.items.first { $0.title == "Translate Selection" })
+        let selection = try #require(menu.items.first { $0.title == L10n.translateSelection })
         #expect(selection.isEnabled == false)
-        let settings = try #require(menu.items.first { $0.title == "Settings…" })
+        let settings = try #require(menu.items.first { $0.title == L10n.settingsMenu })
         #expect(settings.isEnabled)
-        let quit = try #require(menu.items.first { $0.title == "Quit LingoBar" })
+        let quit = try #require(menu.items.first { $0.title == L10n.quitApp })
         #expect(quit.isEnabled)
     }
 

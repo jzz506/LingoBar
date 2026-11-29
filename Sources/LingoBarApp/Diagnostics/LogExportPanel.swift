@@ -18,8 +18,8 @@ public enum LogExportPanel {
                 try LogExporter.write(entries, to: url)
             } catch {
                 let alert = NSAlert()
-                alert.messageText = "Diagnostics could not be exported"
-                alert.informativeText = "The file was not written. Sensitive values remain redacted."
+                alert.messageText = L10n.diagnosticsExportFailed
+                alert.informativeText = L10n.diagnosticsExportFailedDetail
                 alert.alertStyle = .warning
                 alert.runModal()
             }

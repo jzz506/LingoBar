@@ -1,9 +1,9 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
+版本：Phase 0.1 / P0-018 / 2026-11-29
 日期：2026-11-29
-阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）+ P0-017B（Command Code 修复）+ P0-017B-R2（模型身份根因修复）
-结论：**P0-017B-R2 用真实 400 与本地非敏感配置证明旧配置把展示名写入 `model`；已增加 catalog-backed 模型身份解析，请求前统一为 API id，歧义/未知拒绝发送，并覆盖 OpenAI/Anthropic 两路由。399 tests、Release 3.6 MB、arm64、ad-hoc 签名通过。2026-11-29 真实 Command Code 输入翻译成功，输入链路 USER GUI VERIFIED；划词/截图翻译/截图 OCR 仍 NOT RUN，产品级未完成。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
+阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-017B-R2 + P0-018（简体中文界面与权限刷新）
+结论：**P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。403 tests、Release 3.7 MB、arm64、ad-hoc 签名通过；权限状态区分 authorized/denied/notDetermined/unknown，从系统设置返回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、菜单/设置页交互仍 USER GUI VERIFIED NOT RUN；仅输入翻译曾通过。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -267,7 +267,9 @@
 
 ## 5. 下一步
 
-P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 为 BLOCKED；P0-014 的数据链路测试完成但 App 未接线；P0-015 已把四条链路接入 composition root 与 action dispatcher，338 tests、四条链路 APP-LEVEL ENGINEERING VERIFIED。剩余产品级阻塞：生产 Provider 配置只读且无启用 Provider；菜单栏/设置/输入窗/选区覆盖层/NSPanel/权限/截图/快捷键/剪贴板均未真实 GUI 验证。下一步应实现 Provider 配置与启用流程，然后在单独授权下做人工 GUI 验收；不自动进入 P1。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
+P0-018 已完成简体中文界面与权限刷新修复；下一步应进行人工 GUI 验收（权限刷新、六页中文布局、菜单/窗口交互），不自动进入 P1。真实 TCC 授权/撤销、六页中文布局、权限页交互仍为 USER GUI VERIFIED NOT RUN；仅输入翻译曾通过。P0-013 CoreKit 79.31% < 80% 保持 BLOCKED。
+
+历史（P0-015 时）：P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 为 BLOCKED；P0-014 的数据链路测试完成但 App 未接线；P0-015 已把四条链路接入 composition root 与 action dispatcher，338 tests、四条链路 APP-LEVEL ENGINEERING VERIFIED。剩余产品级阻塞：生产 Provider 配置只读且无启用 Provider；菜单栏/设置/输入窗/选区覆盖层/NSPanel/权限/截图/快捷键/剪贴板均未真实 GUI 验证。下一步应实现 Provider 配置与启用流程，然后在单独授权下做人工 GUI 验收；不自动进入 P1。当前不启动 GUI、不显示设置/菜单栏/权限面板、不创建或显示真实 NSPanel、不调用真实 API、不注册真实全局快捷键、不安装 NSEvent monitor、不执行真实 AX 取词或剪贴板回退、不执行真实截图或 OCR 入口。
 
 ## 6. 完成度自评
 
@@ -505,3 +507,12 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 证据：[screenshot](docs/evidence/2026-11-29-command-code-input-translation.webp)。
 - 范围：仅 **Input Translation = USER GUI VERIFIED**。Selection Translation、Screenshot Translation、Screenshot OCR、菜单点击、设置页交互、权限、快捷键、剪贴板仍未验证。
 - P0-013 CoreKit 79.31% < 80% 仍 **BLOCKED**；不声称完整产品验收通过；P1 未启动。
+
+## 24. P0-018 简体中文界面与权限刷新（2026-11-29）
+
+- **权限刷新根因**：旧 `SystemPermissionProbe` 把 `AXIsProcessTrusted()` 的 false 一律映射为 `denied`，丢失 `notDetermined`；应用未记录“打开过系统设置/曾授权”，且 `applicationDidBecomeActive` 不重新检测。SwiftUI `@Published permissionStates` 发布链路正常。
+- **修复**：新增 `PermissionHistory`（UserDefaults + 内存）；Accessibility 用 `AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": false])`，Screen Recording 用 `CGPreflightScreenCaptureAccess()`，均只读；结合历史区分 `authorized / denied / notDetermined / unknown`；`PermissionState.statusDetail` 解释原因；打开系统设置时记录 attempted；设置窗口打开/应用重新激活时刷新。
+- **中文化**：新增 `L10n.swift` 统一 typed 目录；`Info.plist` `CFBundleDevelopmentRegion=zh-Hans`、`CFBundleLocalizations=[zh-Hans]`；菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误全部中文；品牌、URL、模型 ID、HTTP 状态码、用户输入、OCR 原文、译文不翻译。
+- **验证**：403 tests（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17），0 failures；`scripts/verify.sh` 退出 0；Release 3.7 MB、arm64、Info.plist、ad-hoc 签名通过；可执行 SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`。
+- **未验证**：真实 TCC 授权/撤销/重启、六页中文布局与长文本、权限页点击、菜单/窗口交互均 USER GUI VERIFIED NOT RUN；未启动 GUI、未申请权限、未调用真实 API、未读取/修改 Keychain 凭证。
+- 交付：[docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md](docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md)。P0-013 CoreKit 79.31% < 80% 仍 BLOCKED；P1 未启动。

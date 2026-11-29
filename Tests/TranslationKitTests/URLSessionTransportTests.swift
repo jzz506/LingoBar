@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 import Testing
 @testable import TranslationKit
@@ -126,7 +127,7 @@ struct URLSessionTransportTests {
             )
             Issue.record("expected connection error")
         } catch let error as HTTPTransportError {
-            #expect(error == .connection("server unavailable"))
+            #expect(error == .connection(L10n.serverUnavailable))
         } catch {
             Issue.record("unexpected error")
         }

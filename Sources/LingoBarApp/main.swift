@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // LSUIElement is also set in Info.plist; keep the policy explicit for
         // development builds launched outside the assembled bundle.
         NSApp.setActivationPolicy(.accessory)
-        Log.app.info("Application launched")
+        Log.app.info(L10n.applicationLaunched)
 
         let composition = AppComposition.makeProduction()
         self.composition = composition
@@ -41,6 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         composition?.shutdown()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        // Returning from System Settings after granting a permission should be
+        // reflected without requiring a full app relaunch. This is read-only.
+        composition?.refreshPermissions()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

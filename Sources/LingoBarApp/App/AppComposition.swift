@@ -65,10 +65,15 @@ final class AppComposition {
     }
 
     func showSettings() {
+        settingsModel.refreshPermissions()
         if settingsWindowController == nil {
             settingsWindowController = SettingsWindowController(model: settingsModel)
         }
         settingsWindowController?.show()
+    }
+
+    func refreshPermissions() {
+        settingsModel.refreshPermissions()
     }
 
     func dispatch(_ action: AppAction) {

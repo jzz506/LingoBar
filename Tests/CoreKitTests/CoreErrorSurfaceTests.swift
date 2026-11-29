@@ -31,22 +31,22 @@ struct CoreErrorSurfaceTests {
         for error in errors {
             #expect(!error.localizedDescription.isEmpty)
         }
-        #expect(PasteboardSnapshotError.emptyItem(index: 2).localizedDescription.contains("2"))
+        #expect(PasteboardSnapshotError.emptyItem(index: 2).localizedDescription.contains("3"))
         #expect(PasteboardSnapshotError.missingRepresentation(type: "x").localizedDescription.contains("x"))
     }
 
     @Test("ScreenCaptureError descriptions")
     func screenErrors() {
-        #expect(ScreenCaptureError.permissionDenied.localizedDescription.contains("permission"))
+        #expect(ScreenCaptureError.permissionDenied.localizedDescription.contains("权限"))
         #expect(ScreenCaptureError.noDisplay(7).localizedDescription.contains("7"))
-        #expect(ScreenCaptureError.invalidSelection.localizedDescription.contains("empty"))
+        #expect(ScreenCaptureError.invalidSelection.localizedDescription.contains("为空"))
         #expect(ScreenCaptureError.captureFailed("x").localizedDescription.contains("x"))
     }
 
     @Test("KeychainError descriptions")
     func keychainErrors() {
         #expect(KeychainError.osStatus(-25300).localizedDescription.contains("-25300"))
-        #expect(KeychainError.invalidData.localizedDescription.contains("UTF-8"))
+        #expect(KeychainError.invalidData.localizedDescription.contains("无效文本"))
     }
 
     @Test("DatabaseError descriptions")

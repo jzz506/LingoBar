@@ -17,7 +17,7 @@ public struct OCRRunOptions: Sendable, Equatable {
     public init(
         autoCopyEnabled: Bool,
         copyMode: OCRTextMode = .paragraphs,
-        providerLabel: String = "Offline Vision"
+        providerLabel: String = L10n.offlineVision
     ) {
         self.autoCopyEnabled = autoCopyEnabled
         self.copyMode = copyMode
@@ -77,7 +77,7 @@ public enum OCRPresentationMapper {
             lowConfidenceCount: result.lowConfidenceRegions.count,
             providerLabel: providerLabel,
             autoCopyEnabled: autoCopyEnabled,
-            notice: result.isEmpty ? "No text was recognized in this image." : nil
+            notice: result.isEmpty ? L10n.noTextRecognized : nil
         )
     }
 }
@@ -115,7 +115,7 @@ public final class OCRSession: Sendable {
             return OCRRunOutcome(failure: error)
         } catch {
             return OCRRunOutcome(
-                failure: .recognitionFailed("The OCR provider did not complete")
+                failure: .recognitionFailed(L10n.ocrProviderIncomplete)
             )
         }
 
@@ -148,7 +148,7 @@ public final class OCRSession: Sendable {
                 content = replacingCopyStatus(
                     in: content,
                     copied: false,
-                    message: "OCR text could not be copied to the clipboard."
+                    message: L10n.copyFailed
                 )
             }
         }
@@ -159,29 +159,29 @@ public final class OCRSession: Sendable {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return OCRCopyOutcome(
                 succeeded: false,
-                message: "There is no OCR text to copy."
+                message: L10n.noOCRTextToCopy
             )
         }
         do {
             try await writer.write(text)
-            return OCRCopyOutcome(succeeded: true, message: "Copied OCR text to the clipboard.")
+            return OCRCopyOutcome(succeeded: true, message: L10n.copiedToClipboard)
         } catch {
             return OCRCopyOutcome(
                 succeeded: false,
-                message: "OCR text could not be copied to the clipboard."
+                message: L10n.copyFailed
             )
         }
     }
 
     private func copyMessage(for mode: OCRTextMode, success: Bool) -> String {
         guard success else {
-            return "OCR text could not be copied to the clipboard."
+            return L10n.copyFailed
         }
         switch mode {
         case .paragraphs:
-            return "Copied paragraphs to the clipboard."
+            return L10n.copiedParagraphs
         case .raw:
-            return "Copied raw OCR to the clipboard."
+            return L10n.copiedRawOCR
         }
     }
 

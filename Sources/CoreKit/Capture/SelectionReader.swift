@@ -23,29 +23,29 @@ public enum SelectionCaptureError: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noSelection:
-            return "No non-empty text is selected"
+            return L10n.noSelection
         case .permissionDenied:
-            return "Accessibility permission is required to read the selection"
+            return L10n.accessibilityPermissionRequired
         case .secureInput:
-            return "Secure input is active; selection capture is disabled"
+            return L10n.secureInputActive
         case .timeout:
-            return "The selection request timed out"
+            return L10n.selectionTimedOut
         case .focusChanged:
-            return "The frontmost application changed during selection capture"
+            return L10n.frontmostChanged
         case .clipboardFallbackDisabled:
-            return "The clipboard fallback is disabled"
+            return L10n.clipboardFallbackDisabled
         case .clipboardSnapshotUnavailable:
-            return "The clipboard cannot be captured safely"
+            return L10n.clipboardUnsafe
         case .clipboardReadFailed:
-            return "The copied clipboard text could not be read"
+            return L10n.copiedTextUnreadable
         case .concurrentClipboardModification:
-            return "The clipboard changed while the fallback was running"
+            return L10n.clipboardChanged
         case .copyCommandFailed:
-            return "The copy command could not be sent"
+            return L10n.copyCommandFailed
         case .clipboardRestoreFailed:
-            return "The original clipboard could not be restored"
+            return L10n.clipboardRestoreFailed
         case let .accessibilityFailure(code):
-            return "Accessibility request failed (code \(code))"
+            return L10n.accessibilityRequestFailedDetail(code)
         }
     }
 }

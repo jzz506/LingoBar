@@ -35,13 +35,13 @@ extension ShortcutRecordingError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingModifier:
-            return "Hold at least one of Command, Option, Control, or Shift"
+            return L10n.shortcutNeedsModifier
         case .modifierOnly:
-            return "Press a non-modifier key as well"
+            return L10n.shortcutNeedsKey
         case .unsupportedModifier:
-            return "That modifier is not supported"
+            return L10n.shortcutUnsupportedModifier
         case .unsupportedKey:
-            return "That key is not supported for a global shortcut"
+            return L10n.shortcutUnsupportedKey
         }
     }
 }

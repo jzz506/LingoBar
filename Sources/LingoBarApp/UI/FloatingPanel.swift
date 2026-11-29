@@ -32,7 +32,7 @@ final class FloatingPanel: NSPanel {
         maxSize = NSSize(width: 900, height: 10_000)
 
         self.contentView = contentView
-        setAccessibilityLabel("LingoBar translation panel")
+        setAccessibilityLabel(L10n.translationPanelAccessibility)
         setAccessibilityRole(.group)
     }
 

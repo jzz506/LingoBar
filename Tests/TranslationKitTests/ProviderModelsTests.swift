@@ -7,16 +7,16 @@ import Testing
 struct ProviderModelsTests {
     @Test("format labels and catalog error messages are stable")
     func labelsAndErrors() {
-        #expect(ProviderAPIFormat.automatic.displayName == "Automatic")
+        #expect(ProviderAPIFormat.automatic.displayName == L10n.automatic)
         #expect(ProviderAPIFormat.openAI.displayName == "OpenAI Chat Completions")
         #expect(ProviderAPIFormat.anthropic.displayName == "Anthropic Messages")
-        #expect(ProviderCatalogError.missingCredential.localizedDescription.contains("API key"))
-        #expect(ProviderCatalogError.unauthorized.localizedDescription.contains("rejected"))
-        #expect(ProviderCatalogError.rateLimited.localizedDescription.contains("rate limit"))
+        #expect(ProviderCatalogError.missingCredential.localizedDescription.contains("API Key"))
+        #expect(ProviderCatalogError.unauthorized.localizedDescription.contains("拒绝"))
+        #expect(ProviderCatalogError.rateLimited.localizedDescription.contains("频率"))
         #expect(ProviderCatalogError.server(503).localizedDescription.contains("503"))
         #expect(ProviderCatalogError.decoding("bad").localizedDescription == "bad")
         #expect(ProviderCatalogError.connection("down").localizedDescription == "down")
-        #expect(ProviderCatalogError.emptyCatalog.localizedDescription.contains("no models"))
+        #expect(ProviderCatalogError.emptyCatalog.localizedDescription.contains("未返回"))
     }
 
     @Test("catalog HTTP status mapping is typed")

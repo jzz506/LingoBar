@@ -10,7 +10,7 @@ public enum ProviderAPIFormat: String, Codable, Sendable, CaseIterable {
 
     public var displayName: String {
         switch self {
-        case .automatic: return "Automatic"
+        case .automatic: return L10n.automatic
         case .openAI: return "OpenAI Chat Completions"
         case .anthropic: return "Anthropic Messages"
         }
@@ -55,13 +55,13 @@ public enum ProviderCatalogError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case let .invalidConfiguration(message): return message
-        case .missingCredential: return "An API key is required for this provider."
-        case .unauthorized: return "The provider rejected the API key."
-        case .rateLimited: return "The provider rate limit was reached."
-        case let .server(status): return "The provider returned HTTP \(status)."
+        case .missingCredential: return L10n.missingCredential
+        case .unauthorized: return L10n.providerRejectedKey
+        case .rateLimited: return L10n.providerRateLimited(nil)
+        case let .server(status): return L10n.providerHTTPStatus(status)
         case let .decoding(message): return message
         case let .connection(message): return message
-        case .emptyCatalog: return "The provider returned no models."
+        case .emptyCatalog: return L10n.providerEmptyCatalog
         }
     }
 }

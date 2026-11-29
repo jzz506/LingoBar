@@ -102,7 +102,7 @@ public struct LocalOpenAIProvider: TranslationProvider, @unchecked Sendable {
                 } catch is CancellationError {
                     continuation.finish(throwing: ProviderError.cancelled)
                 } catch {
-                    continuation.finish(throwing: ProviderError.connection("local server unavailable"))
+                    continuation.finish(throwing: ProviderError.connection(L10n.localServerUnavailable(service.displayName)))
                 }
             }
             continuation.onTermination = { _ in
@@ -113,7 +113,7 @@ public struct LocalOpenAIProvider: TranslationProvider, @unchecked Sendable {
 
     private func localError(_ error: ProviderError) -> ProviderError {
         guard case .connection = error else { return error }
-        return .connection("local \(service.displayName) server unavailable; is it running?")
+        return .connection(L10n.localServerUnavailable(service.displayName))
     }
 }
 

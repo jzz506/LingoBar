@@ -163,7 +163,7 @@ public struct AppleTranslationProvider: TranslationProvider {
                 throw ProviderError.unsupported(translationError.localizedDescription)
             }
             #endif
-            throw ProviderError.unsupported("Apple Translation failed")
+            throw ProviderError.unsupported(L10n.appleTranslationFailed)
         }
     }
 

@@ -138,7 +138,7 @@ func coordinatorShowsTypedErrorWithoutCopying() async {
         Issue.record("expected OCR failure content")
         return
     }
-    #expect(failure.summary == "OCR failed")
+    #expect(failure.summary == L10n.ocrFailed)
     #expect(failure.isRetryable)
     #expect(content.text(for: .paragraphs) == nil)
     let recorded = await writer.recorded()
@@ -160,7 +160,7 @@ func coordinatorShowsCancellationWithoutCopying() async {
         Issue.record("expected cancelled OCR content")
         return
     }
-    #expect(content.notice == "OCR was cancelled.")
+    #expect(content.notice == L10n.ocrCancelled)
     #expect(content.isEmpty)
     let recorded = await writer.recorded()
     #expect(recorded.isEmpty)
@@ -181,7 +181,7 @@ func manualCopyUsesTheSelectedOCRModeAndInjectedWriter() async {
     let outcome = await coordinator.copyCurrent()
 
     #expect(outcome?.succeeded == true)
-    #expect(store.ocrCopyFeedback == "Copied OCR text to the clipboard.")
+    #expect(store.ocrCopyFeedback == L10n.copiedToClipboard)
     let recorded = await writer.recorded()
     #expect(recorded == ["你好 OCR", "你好 OCR"])
 }

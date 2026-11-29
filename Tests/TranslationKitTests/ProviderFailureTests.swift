@@ -23,7 +23,7 @@ struct ProviderFailureTests {
 
     @Test("Alibaba catalog maps 401 and 429 without leaking bodies")
     func alibabaCatalogStatuses() async throws {
-        for (status, check) in [(401, "rejected"), (429, "rate limit")] {
+        for (status, check) in [(401, "拒绝"), (429, "频率")] {
             let transport = StubHTTPTransport()
             transport.enqueue(StubResponse(statusCode: status, body: Data(#"{"error":{"message":"secret-body"}}"#.utf8)))
             let catalog = AlibabaModelStudioCatalog(transport: transport, credentialStore: try store())

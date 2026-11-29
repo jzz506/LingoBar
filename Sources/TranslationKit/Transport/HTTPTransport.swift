@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 public struct HTTPRequest: Sendable, Equatable {
@@ -212,7 +213,7 @@ public struct URLSessionTransport: HTTPTransport, @unchecked Sendable {
             return .cancelled
         case .cannotFindHost, .cannotConnectToHost, .networkConnectionLost,
              .notConnectedToInternet, .dnsLookupFailed:
-            return .connection("server unavailable")
+            return .connection(L10n.serverUnavailable)
         case .secureConnectionFailed, .serverCertificateUntrusted,
              .serverCertificateHasBadDate, .serverCertificateNotYetValid:
             return .connection("TLS validation failed")

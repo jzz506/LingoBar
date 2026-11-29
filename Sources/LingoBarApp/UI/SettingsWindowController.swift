@@ -1,3 +1,4 @@
+import CoreKit
 import AppKit
 import SwiftUI
 
@@ -7,7 +8,7 @@ public final class SettingsWindowController: NSWindowController {
     public convenience init(model: SettingsModel = SettingsModel()) {
         let hosting = NSHostingController(rootView: SettingsView(model: model))
         let window = NSWindow(contentViewController: hosting)
-        window.title = "LingoBar Settings"
+        window.title = L10n.settingsWindowTitle
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.setContentSize(NSSize(width: 680, height: 560))
         window.minSize = NSSize(width: 620, height: 500)

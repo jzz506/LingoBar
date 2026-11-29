@@ -16,7 +16,7 @@ final class OCRPanelCoordinator {
     init(
         store: TranslationPanelStore,
         session: OCRSession,
-        providerLabel: String = "Offline Vision"
+        providerLabel: String = L10n.offlineVision
     ) {
         self.store = store
         self.session = session
@@ -74,7 +74,7 @@ final class OCRPanelCoordinator {
                 providerLabel: providerLabel,
                 autoCopyEnabled: store.ocrAutoCopyEnabled,
                 failure: TranslationPanelFailure(
-                    summary: "OCR failed",
+                    summary: L10n.ocrFailed,
                     detail: failure.errorDescription,
                     isRetryable: true
                 )
@@ -93,7 +93,7 @@ final class OCRPanelCoordinator {
             lowConfidenceCount: 0,
             providerLabel: providerLabel,
             autoCopyEnabled: store.ocrAutoCopyEnabled,
-            notice: "OCR was cancelled."
+            notice: L10n.ocrCancelled
         )
     }
 }

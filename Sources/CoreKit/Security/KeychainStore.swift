@@ -10,9 +10,9 @@ extension KeychainError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .osStatus(status):
-            return "Keychain operation failed (OSStatus \(status))"
+            return L10n.keychainStatus(status)
         case .invalidData:
-            return "Keychain item contains invalid UTF-8 data"
+            return L10n.invalidUTF8
         }
     }
 }

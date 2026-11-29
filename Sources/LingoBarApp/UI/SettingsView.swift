@@ -14,17 +14,17 @@ public struct SettingsView: View {
     public var body: some View {
         TabView {
             GeneralSettingsView(model: model)
-                .tabItem { Label("General", systemImage: "gearshape") }
+                .tabItem { Label(L10n.tabGeneral, systemImage: "gearshape") }
             ProvidersSettingsView(model: model)
-                .tabItem { Label("Providers", systemImage: "cpu") }
+                .tabItem { Label(L10n.tabProviders, systemImage: "cpu") }
             ShortcutsSettingsView(model: model)
-                .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                .tabItem { Label(L10n.tabShortcuts, systemImage: "keyboard") }
             OCRSettingsView(model: model)
-                .tabItem { Label("OCR", systemImage: "text.viewfinder") }
+                .tabItem { Label(L10n.tabOCR, systemImage: "text.viewfinder") }
             PermissionsSettingsView(model: model)
-                .tabItem { Label("Permissions", systemImage: "lock.shield") }
+                .tabItem { Label(L10n.tabPermissions, systemImage: "lock.shield") }
             DiagnosticsSettingsView(model: model)
-                .tabItem { Label("Diagnostics", systemImage: "doc.text.magnifyingglass") }
+                .tabItem { Label(L10n.tabDiagnostics, systemImage: "doc.text.magnifyingglass") }
         }
         .padding(14)
         .frame(minWidth: 620, minHeight: 500)
@@ -39,33 +39,33 @@ private struct GeneralSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SettingsSection("Languages") {
-                    Picker("Source", selection: sourceBinding) {
-                        Text("Automatic").tag(Optional<Locale.Language>.none)
-                        Text("English").tag(Optional(Locale.Language(identifier: "en")))
-                        Text("Simplified Chinese").tag(Optional(Locale.Language(identifier: "zh-Hans")))
-                        Text("Japanese").tag(Optional(Locale.Language(identifier: "ja")))
+                SettingsSection(L10n.languages) {
+                    Picker(L10n.sourceLanguage, selection: sourceBinding) {
+                        Text(L10n.autoDetect).tag(Optional<Locale.Language>.none)
+                        Text(L10n.english).tag(Optional(Locale.Language(identifier: "en")))
+                        Text(L10n.simplifiedChinese).tag(Optional(Locale.Language(identifier: "zh-Hans")))
+                        Text(L10n.japanese).tag(Optional(Locale.Language(identifier: "ja")))
                     }
-                    Picker("Target", selection: targetBinding) {
-                        Text("English").tag(Locale.Language(identifier: "en"))
-                        Text("Simplified Chinese").tag(Locale.Language(identifier: "zh-Hans"))
-                        Text("Japanese").tag(Locale.Language(identifier: "ja"))
+                    Picker(L10n.targetLanguage, selection: targetBinding) {
+                        Text(L10n.english).tag(Locale.Language(identifier: "en"))
+                        Text(L10n.simplifiedChinese).tag(Locale.Language(identifier: "zh-Hans"))
+                        Text(L10n.japanese).tag(Locale.Language(identifier: "ja"))
                     }
                 }
 
-                SettingsSection("Application behavior") {
-                    Toggle("Automatically copy OCR results", isOn: binding(\.ocrAutoCopyEnabled))
-                    Toggle("Allow clipboard fallback for selection capture", isOn: binding(\.clipboardFallbackEnabled))
-                    Toggle("Save translation history", isOn: binding(\.historyEnabled))
+                SettingsSection(L10n.applicationBehavior) {
+                    Toggle(L10n.autoCopyOCR, isOn: binding(\.ocrAutoCopyEnabled))
+                    Toggle(L10n.allowClipboardFallback, isOn: binding(\.clipboardFallbackEnabled))
+                    Toggle(L10n.saveTranslationHistory, isOn: binding(\.historyEnabled))
                         .disabled(true)
-                    Text("History is a P1 feature; this toggle is shown disabled and does not create a database or write text.")
+                    Text(L10n.historyP1)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                SettingsSection("Menu bar") {
-                    LabeledContent("Status item") { Text("Always available in this build") }
-                    Text("The menu bar item provides Settings and Quit. Translation and OCR commands remain disabled until their app pipelines are wired.")
+                SettingsSection(L10n.menuBar) {
+                    LabeledContent(L10n.statusItem) { Text(L10n.alwaysAvailable) }
+                    Text(L10n.menuBarDescription)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -77,9 +77,9 @@ private struct GeneralSettingsView: View {
                 }
 
                 HStack {
-                    Button("Restore Defaults") { model.restoreDefaults() }
+                    Button(L10n.restoreDefaults) { model.restoreDefaults() }
                     Spacer()
-                    Button("Save") { model.persist() }
+                    Button(L10n.save) { model.persist() }
                 }
             }
             .padding(.vertical, 4)
@@ -116,9 +116,9 @@ private struct ProvidersSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Providers")
+                Text(L10n.tabProviders)
                     .font(.headline)
-                Text("API keys are stored only in Keychain. Configuration, model IDs and endpoints are stored without secrets. Nothing here contacts a provider until you press Refresh or Test.")
+                Text(L10n.providersIntro)
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -153,86 +153,86 @@ private struct ProviderSettingsCard: View {
                     Spacer()
                     if provider.isEnabled {
                         if isDefault {
-                            Text("Default").font(.caption.bold()).foregroundStyle(.blue)
+                            Text(L10n.defaultLabel).font(.caption.bold()).foregroundStyle(.blue)
                         } else {
-                            Button("Set Default") { model.setDefaultProviderID(provider.id) }
+                            Button(L10n.setDefault) { model.setDefaultProviderID(provider.id) }
                                 .font(.caption)
                         }
                     }
-                    Text(provider.isEnabled ? "Enabled" : "Disabled")
+                    Text(provider.isEnabled ? L10n.enabled : L10n.disabled)
                         .font(.caption.bold())
                         .foregroundStyle(provider.isEnabled ? .green : .secondary)
                 }
 
-                TextField("Endpoint", text: baseURLBinding)
+                TextField(L10n.endpoint, text: baseURLBinding)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption.monospaced())
 
                 if isAlibaba {
                     HStack {
-                        Picker("Region", selection: alibabaRegionBinding) {
+                        Picker(L10n.region, selection: alibabaRegionBinding) {
                             ForEach(AlibabaModelStudioRegion.allCases, id: \.self) { region in
                                 Text(region.displayName).tag(region)
                             }
                         }
                         .frame(maxWidth: 240)
-                        TextField("Workspace ID (optional)", text: workspaceBinding)
+                        TextField(L10n.workspaceID, text: workspaceBinding)
                             .textFieldStyle(.roundedBorder)
                     }
-                    Text("Endpoint and API key must be from the same region. Beijing uses cn-beijing.")
+                    Text(L10n.alibabaRegionHelp)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
 
                 if isCommandCode {
-                    Picker("API format", selection: commandCodeFormatBinding) {
+                    Picker(L10n.apiFormat, selection: commandCodeFormatBinding) {
                         ForEach(ProviderAPIFormat.allCases, id: \.self) { format in
                             Text(format.displayName).tag(format)
                         }
                     }
                     .frame(maxWidth: 260)
-                    Text("Automatic selects Messages for Claude/Anthropic models and Chat Completions for the rest. Unknown metadata is rejected, never silently downgraded.")
+                    Text(L10n.commandCodeFormatHelp)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
 
                 HStack {
                     if model.isAPIKeyVisible(provider.id) {
-                        TextField("API key", text: apiKeyDraftBinding)
+                        TextField(L10n.apiKey, text: apiKeyDraftBinding)
                             .textFieldStyle(.roundedBorder)
                     } else {
-                        SecureField("API key", text: apiKeyDraftBinding)
+                        SecureField(L10n.apiKey, text: apiKeyDraftBinding)
                             .textFieldStyle(.roundedBorder)
                     }
-                    Button(model.isAPIKeyVisible(provider.id) ? "Hide" : "Show") {
+                    Button(model.isAPIKeyVisible(provider.id) ? L10n.hide : L10n.show) {
                         model.toggleAPIKeyVisibility(provider.id)
                     }
-                    Button("Save Key") { model.saveAPIKey(provider.id) }
+                    Button(L10n.saveKey) { model.saveAPIKey(provider.id) }
                         .disabled((model.apiKeyDrafts[provider.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button("Remove Key") { model.removeAPIKey(provider.id) }
+                    Button(L10n.removeKey) { model.removeAPIKey(provider.id) }
                         .disabled(!model.hasAPIKey(for: provider.id))
                 }
-                Text(model.hasAPIKey(for: provider.id) ? "A key is stored in Keychain." : "No key stored. Remote calls will fail with a typed credential error.")
+                Text(model.hasAPIKey(for: provider.id) ? L10n.keyStored : L10n.keyMissing)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
 
                 HStack {
-                    TextField("Model ID", text: modelBinding)
+                    TextField(L10n.modelID, text: modelBinding)
                         .textFieldStyle(.roundedBorder)
                         .font(.caption.monospaced())
-                    Button("Refresh") {
+                    Button(L10n.refresh) {
                         Task { await model.refreshModels(for: provider.id) }
                     }
                     .disabled(model.busyProviderID == provider.id)
-                    Button("Test") {
+                    Button(L10n.test) {
                         Task { await model.testConnection(for: provider.id) }
                     }
                     .disabled(model.busyProviderID == provider.id)
                 }
 
                 if let models = model.providerModels[provider.id], !models.isEmpty {
-                    Picker("Available models", selection: modelPickerBinding) {
-                        Text("Manual / not selected").tag("")
+                    Picker(L10n.availableModels, selection: modelPickerBinding) {
+                        Text(L10n.manualNotSelected).tag("")
                         ForEach(models) { item in
                             Text(item.displayName).tag(item.id)
                         }
@@ -326,9 +326,9 @@ private struct ShortcutsSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Default global shortcuts")
+                Text(L10n.shortcutsTitle)
                     .font(.headline)
-                Text("These are configuration defaults. No shortcut is registered by opening Settings; shortcut editing is P1.")
+                Text(L10n.shortcutsIntro)
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -354,11 +354,11 @@ private struct ShortcutsSettingsView: View {
 
     private func label(for action: HotkeyAction) -> String {
         switch action {
-        case .selectionTranslation: return "Translate Selection"
-        case .inputTranslation: return "Translate Input"
-        case .screenshotTranslation: return "Translate Screenshot"
-        case .screenshotOCR: return "Screenshot OCR"
-        case .silentScreenshotOCR: return "Silent Screenshot OCR"
+        case .selectionTranslation: return L10n.translateSelection
+        case .inputTranslation: return L10n.translateInput
+        case .screenshotTranslation: return L10n.translateScreenshot
+        case .screenshotOCR: return L10n.screenshotOCR
+        case .silentScreenshotOCR: return L10n.silentScreenshotOCR
         default: return action.rawValue
         }
     }
@@ -372,23 +372,23 @@ private struct OCRSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SettingsSection("Results") {
+                SettingsSection(L10n.results) {
                     Toggle(
-                        "Automatically copy recognized text",
+                        L10n.autoCopyOCR,
                         isOn: Binding(
                             get: { model.settings.ocrAutoCopyEnabled },
                             set: { model.update(\.ocrAutoCopyEnabled, $0) }
                         )
                     )
-                    Text("When enabled, OCR copies the selected display mode to the clipboard. Paragraph and Raw modes are chosen per result window.")
+                    Text(L10n.ocrAutoCopyHelp)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                SettingsSection("Accuracy") {
-                    Text("Vision OCR runs locally. Paragraph grouping is a post-processing step; raw recognition text is preserved and never silently corrected.")
+                SettingsSection(L10n.accuracy) {
+                    Text(L10n.ocrAccuracyText)
                         .font(.callout)
-                    Text("Offline language assets are provided by macOS. No screenshot or recognized text is uploaded.")
+                    Text(L10n.ocrOfflineText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -407,12 +407,12 @@ private struct PermissionsSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("System permissions")
+                    Text(L10n.permissionsHeading)
                         .font(.headline)
                     Spacer()
-                    Button("Refresh") { model.refreshPermissions() }
+                    Button(L10n.refresh) { model.refreshPermissions() }
                 }
-                Text("LingoBar checks status only. It never requests permission or shows a system prompt from this window.")
+                Text(L10n.permissionsIntro)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -433,7 +433,11 @@ private struct PermissionsSettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Button("Open System Settings…") {
+                        Text(state.statusDetail)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(L10n.openSystemSettings) {
                             model.openPermissionSettings(state.kind)
                         }
                         .disabled(state.kind == .automation || state.settingsURL == nil)
@@ -448,10 +452,10 @@ private struct PermissionsSettingsView: View {
 
     private func statusLabel(_ status: PermissionStatus) -> String {
         switch status {
-        case .authorized: return "Authorized"
-        case .denied: return "Not authorized"
-        case .notDetermined: return "Not determined"
-        case .unknown: return "Unknown"
+        case .authorized: return L10n.permissionAuthorized
+        case .denied: return L10n.permissionDenied
+        case .notDetermined: return L10n.permissionNotDetermined
+        case .unknown: return L10n.permissionUnknown
         }
     }
 
@@ -472,11 +476,11 @@ private struct DiagnosticsSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Diagnostics")
+                Text(L10n.diagnosticsTitle)
                     .font(.headline)
                 Spacer()
-                Button("Refresh") { model.refreshLogs() }
-                Button("Clear") { model.clearLogs() }
+                Button(L10n.refresh) { model.refreshLogs() }
+                Button(L10n.clear) { model.clearLogs() }
                     .disabled(model.filteredLogEntries.isEmpty)
             }
 
@@ -488,7 +492,7 @@ private struct DiagnosticsSettingsView: View {
             )
 
             HStack(spacing: 14) {
-                Text("Version \(LingoBarCore.marketingVersion) (\(LingoBarCore.buildVersion))")
+                Text("\(L10n.version) \(LingoBarCore.marketingVersion) (\(LingoBarCore.buildVersion))")
                 Text(LingoBarCore.bundleIdentifier)
                 Text(ProcessInfo.processInfo.operatingSystemVersionString)
             }

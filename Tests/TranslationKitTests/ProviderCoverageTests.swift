@@ -254,7 +254,7 @@ struct ProviderCoverageTests {
                 configuration: Fixtures.config(baseURL: nil, model: nil)
             )
         }
-        #expect(error == .unsupported("Apple Translation failed"))
+        #expect(error == .unsupported(L10n.appleTranslationFailed))
     }
 
     @Test("Apple session provider error is preserved")

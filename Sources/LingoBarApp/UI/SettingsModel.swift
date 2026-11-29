@@ -64,7 +64,7 @@ public final class SettingsModel: ObservableObject {
             try store.save(settings)
             saveError = nil
         } catch {
-            saveError = "Settings could not be saved."
+            saveError = L10n.settingsSaveFailed
         }
     }
 
@@ -98,7 +98,9 @@ public final class SettingsModel: ObservableObject {
 
     public func openPermissionSettings(_ kind: PermissionKind) {
         guard kind != .automation, let url = kind.settingsURL else { return }
+        permissions.markUserOpenedSettings(for: kind)
         NSWorkspace.shared.open(url)
+        refreshPermissions()
     }
 
     // MARK: - Providers
@@ -167,7 +169,7 @@ public final class SettingsModel: ObservableObject {
               url.user == nil,
               url.password == nil,
               !Self.hasCredentialQuery(url) else {
-            providerStatus[id] = "Use an https endpoint without credentials in the URL."
+            providerStatus[id] = L10n.endpointRejected
             return
         }
         mutateProvider(id) { $0.baseURL = url }
@@ -184,7 +186,7 @@ public final class SettingsModel: ObservableObject {
     ) {
         let workspace = workspaceID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let baseURL = region.baseURL(workspaceID: workspace) else {
-            providerStatus[providerID] = "Tokyo requires a Workspace ID."
+            providerStatus[providerID] = L10n.tokyoNeedsWorkspace
             return
         }
         mutateProvider(providerID) { provider in
@@ -192,7 +194,7 @@ public final class SettingsModel: ObservableObject {
             provider.options["region"] = region.rawValue
             provider.options["workspaceID"] = workspace
         }
-        providerStatus[providerID] = "Endpoint updated. Refresh models to verify access."
+        providerStatus[providerID] = L10n.endpointUpdated
     }
 
     public func alibabaRegion(for provider: ProviderConfig) -> AlibabaModelStudioRegion {
@@ -234,15 +236,15 @@ public final class SettingsModel: ObservableObject {
     public func saveAPIKey(_ id: String) {
         let key = (apiKeyDrafts[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
-            providerStatus[id] = "Enter an API key, or use Remove Key."
+            providerStatus[id] = L10n.enterAPIKey
             return
         }
         do {
             try credentials.setAPIKey(key, for: id)
             apiKeyDrafts[id] = ""
-            providerStatus[id] = "API key saved in Keychain."
+            providerStatus[id] = L10n.apiKeySaved
         } catch {
-            providerStatus[id] = "The API key could not be saved."
+            providerStatus[id] = L10n.apiKeySaveFailed
         }
     }
 
@@ -250,9 +252,9 @@ public final class SettingsModel: ObservableObject {
         do {
             try credentials.setAPIKey(nil, for: id)
             apiKeyDrafts[id] = ""
-            providerStatus[id] = "API key removed."
+            providerStatus[id] = L10n.apiKeyRemoved
         } catch {
-            providerStatus[id] = "The API key could not be removed."
+            providerStatus[id] = L10n.apiKeyRemoveFailed
         }
     }
 
@@ -263,7 +265,7 @@ public final class SettingsModel: ObservableObject {
     public func refreshModels(for id: String) async {
         guard let configuration = provider(id: id) else { return }
         busyProviderID = id
-        providerStatus[id] = "Loading models…"
+        providerStatus[id] = L10n.loadingModels
         do {
             let models = try await catalog.listModels(configuration: configuration)
             providerModels[id] = models
@@ -281,13 +283,13 @@ public final class SettingsModel: ObservableObject {
                         apiFormat: item.apiFormat,
                         supportedEndpoints: item.supportedEndpoints
                     )
-                    providerStatus[id] = "\(models.count) models available; restored API model ID."
+                    providerStatus[id] = L10n.modelsRestored(models.count)
                 } catch {
                     setProviderModel(id, model: "")
-                    providerStatus[id] = "\(models.count) models available. The saved model was not unique; choose again."
+                    providerStatus[id] = L10n.modelsNeedSelection(models.count)
                 }
             } else {
-                providerStatus[id] = "\(models.count) models available."
+                providerStatus[id] = L10n.modelsAvailable(models.count)
             }
         } catch {
             providerStatus[id] = Self.safeMessage(for: error)
@@ -298,12 +300,12 @@ public final class SettingsModel: ObservableObject {
     public func testConnection(for id: String) async {
         guard let configuration = provider(id: id) else { return }
         busyProviderID = id
-        providerStatus[id] = "Testing connection…"
+        providerStatus[id] = L10n.testingConnection
         do {
             let models = try await catalog.listModels(configuration: configuration)
             providerStatus[id] = models.isEmpty
-                ? "Connected, but no models were returned."
-                : "Connected — \(models.count) models available."
+                ? L10n.connectedNoModels
+                : L10n.connectedModels(models.count)
         } catch {
             providerStatus[id] = Self.safeMessage(for: error)
         }
@@ -338,7 +340,7 @@ public final class SettingsModel: ObservableObject {
         if let catalogError = error as? ProviderCatalogError {
             return catalogError.localizedDescription
         }
-        return "The provider could not be reached."
+        return L10n.providerUnreachable
     }
 
     private static func isLoopback(_ url: URL) -> Bool {

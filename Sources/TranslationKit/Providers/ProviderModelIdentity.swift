@@ -11,9 +11,9 @@ public enum ProviderModelSelectionError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case let .notFound(selection):
-            return "The saved model \"\(selection)\" is not in the provider catalog. Choose a model again."
+            return L10n.modelNotFound(selection)
         case let .ambiguous(selection):
-            return "The saved model \"\(selection)\" matches more than one API model. Choose a model again."
+            return L10n.modelAmbiguous(selection)
         }
     }
 }

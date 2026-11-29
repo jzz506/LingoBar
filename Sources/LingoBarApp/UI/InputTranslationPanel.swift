@@ -18,7 +18,7 @@ final class InputTranslationModel: ObservableObject {
     func submit() {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            validationMessage = "Enter some text before translating."
+            validationMessage = L10n.inputEmpty
             return
         }
         validationMessage = nil
@@ -35,7 +35,7 @@ private struct InputTranslationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Translate text")
+            Text(L10n.inputHeading)
                 .font(.headline)
             TextEditor(text: $model.text)
                 .font(.body)
@@ -51,9 +51,9 @@ private struct InputTranslationView: View {
             }
             HStack {
                 Spacer()
-                Button("Cancel") { model.cancel() }
+                Button(L10n.cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("Translate") { model.submit() }
+                Button(L10n.translate) { model.submit() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -102,7 +102,7 @@ final class InputTranslationPanelController: NSObject, InputTranslationPresentin
         if let window { return window }
         let hosting = NSHostingController(rootView: InputTranslationView(model: model))
         let window = NSWindow(contentViewController: hosting)
-        window.title = "Translate Input"
+        window.title = L10n.inputWindowTitle
         window.styleMask = [.titled, .closable]
         window.setContentSize(NSSize(width: 520, height: 320))
         window.minSize = NSSize(width: 480, height: 280)

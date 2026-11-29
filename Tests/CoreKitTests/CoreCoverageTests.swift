@@ -126,9 +126,9 @@ struct CoreCoverageTests {
             let state = PermissionState(kind: kind, status: .denied)
             #expect(state.kind == kind)
         }
-        #expect(PermissionKind.accessibility.guidance.contains("Accessibility"))
-        #expect(PermissionKind.screenRecording.guidance.contains("Screen Recording"))
-        #expect(PermissionKind.automation.guidance.contains("Automation"))
+        #expect(PermissionKind.accessibility.guidance.contains(L10n.permissionAccessibility))
+        #expect(PermissionKind.screenRecording.guidance.contains(L10n.permissionScreenRecording))
+        #expect(PermissionKind.automation.guidance.contains(L10n.permissionAutomation))
     }
 
     @Test("key modifier flags and ordering cover all supported bits")
@@ -172,7 +172,7 @@ struct CoreCoverageTests {
             try KeyCombo.parse("Option+NOPE")
         }
         let combo = try KeyCombo.parse("⌃⌥⇧⌘D")
-        #expect(combo.display == "Control+Option+Shift+Command+D")
+        #expect(combo.display == "⌃+⌥+⇧+⌘+D")
     }
 
     @Test("positioner handles missing screens, nil mouse, tiny and huge displays")

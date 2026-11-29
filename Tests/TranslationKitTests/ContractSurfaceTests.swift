@@ -41,10 +41,10 @@ struct ContractSurfaceTests {
             #expect(!description.contains("sk-"))
             #expect(!description.contains("Bearer "))
         }
-        #expect(ProviderError.rateLimited(retryAfter: 2.2).localizedDescription.contains("3 seconds"))
-        #expect(ProviderError.unauthorized(status: 401, requestID: "r").localizedDescription.contains("request r"))
+        #expect(ProviderError.rateLimited(retryAfter: 2.2).localizedDescription.contains("3 秒"))
+        #expect(ProviderError.unauthorized(status: 401, requestID: "r").localizedDescription.contains("请求 r"))
         #expect(ProviderError.forbidden(status: 403, requestID: nil).localizedDescription.contains("403"))
-        #expect(ProviderError.server(status: 500, requestID: "r").localizedDescription.contains("request r"))
+        #expect(ProviderError.server(status: 500, requestID: "r").localizedDescription.contains("请求 r"))
     }
 
     @Test("ProviderRunError wraps provider failures without leaking content")
@@ -59,7 +59,7 @@ struct ContractSurfaceTests {
             #expect(!error.localizedDescription.isEmpty)
         }
         #expect(ProviderRunError.configuration(.missingCredential).localizedDescription.contains("configuration"))
-        #expect(ProviderRunError.provider(.timeout).localizedDescription.contains("timed out"))
+        #expect(ProviderRunError.provider(.timeout).localizedDescription.contains("超时"))
         #expect(ProviderRunError.timeout.providerError == .timeout)
         #expect(ProviderRunError.cancelled.providerError == .cancelled)
         #expect(ProviderRunError.provider(.emptyResponse).providerError == .emptyResponse)

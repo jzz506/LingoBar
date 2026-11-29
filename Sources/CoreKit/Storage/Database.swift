@@ -33,17 +33,17 @@ extension DatabaseError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .openFailed(code, message):
-            return "Database open failed (SQLite \(code)): \(message)"
+            return L10n.databaseOpenFailedDetail(code, message)
         case .closed:
-            return "Database is closed"
+            return L10n.databaseClosed
         case let .sqlite(code, message):
-            return "SQLite error \(code): \(message)"
+            return L10n.databaseErrorDetail(code, message)
         case let .invalidMigrationPlan(reason):
-            return "Invalid migration plan: \(reason)"
+            return L10n.invalidMigrationPlan(reason)
         case let .migrationFailed(version, underlying):
-            return "Migration \(version) failed: \(underlying.localizedDescription)"
+            return L10n.migrationFailed(version, underlying.localizedDescription)
         case let .unknownTable(table):
-            return "Unknown table: \(table)"
+            return L10n.unknownTable(table)
         }
     }
 }

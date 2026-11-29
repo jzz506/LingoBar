@@ -24,24 +24,24 @@ public struct LogView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Picker("Level", selection: $query.minimumLevel) {
-                    Text("All").tag(LogLevel?.none)
-                    Text("Debug").tag(LogLevel?.some(.debug))
-                    Text("Info").tag(LogLevel?.some(.info))
-                    Text("Warnings").tag(LogLevel?.some(.warning))
-                    Text("Errors").tag(LogLevel?.some(.error))
+                Picker(L10n.level, selection: $query.minimumLevel) {
+                    Text(L10n.allLevels).tag(LogLevel?.none)
+                    Text(L10n.debugLevel).tag(LogLevel?.some(.debug))
+                    Text(L10n.infoLevel).tag(LogLevel?.some(.info))
+                    Text(L10n.warnings).tag(LogLevel?.some(.warning))
+                    Text(L10n.errors).tag(LogLevel?.some(.error))
                 }
                 .frame(width: 150)
 
-                TextField("Filter messages", text: $query.searchText)
+                TextField(L10n.filterMessages, text: $query.searchText)
                     .textFieldStyle(.roundedBorder)
                     .frame(minWidth: 160)
 
                 Spacer()
 
-                Button("Clear", action: { onClear?() })
+                Button(L10n.clear, action: { onClear?() })
                     .disabled(onClear == nil || entries.isEmpty)
-                Button("Export…", action: { onExport?() })
+                Button(L10n.export, action: { onExport?() })
                     .disabled(onExport == nil || entries.isEmpty)
             }
 
@@ -49,9 +49,9 @@ public struct LogView: View {
 
             if entries.isEmpty {
                 ContentUnavailableView(
-                    "No diagnostics",
+                    L10n.noDiagnostics,
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text("Diagnostics appear here after the app records an event.")
+                    description: Text(L10n.noDiagnosticsDescription)
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -83,7 +83,7 @@ public struct LogView: View {
                 .frame(minHeight: 180)
             }
 
-            Text("Exported logs are redacted again before writing; keys, cookies and authorization values are never exported.")
+            Text(L10n.exportRedactionNotice)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

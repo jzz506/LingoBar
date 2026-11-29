@@ -41,7 +41,7 @@ private func combo(_ keyCode: UInt16, _ modifiers: KeyModifiers) throws -> KeyCo
     }
 
     let allModifiers = try combo(0x28, [.command, .control, .option, .shift])
-    #expect(allModifiers.display == "Control+Option+Shift+Command+K")
+    #expect(allModifiers.display == "⌃+⌥+⇧+⌘+K")
     #expect(try KeyCombo(parsing: allModifiers.display) == allModifiers)
 }
 

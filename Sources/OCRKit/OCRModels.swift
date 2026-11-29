@@ -1,3 +1,4 @@
+import CoreKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -161,11 +162,11 @@ extension OCRError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidImage:
-            return "The image is empty or invalid."
+            return L10n.invalidImage
         case let .recognitionFailed(reason):
-            return "OCR failed: \(reason)"
+            return L10n.ocrFailedReason(reason)
         case let .unsupportedLanguage(language):
-            return "OCR language is not supported: \(language)"
+            return L10n.unsupportedOCRLanguage(language)
         }
     }
 }

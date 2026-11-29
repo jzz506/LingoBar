@@ -121,7 +121,7 @@ private func sampleResult() -> OCRResult {
 
     #expect(outcome.isSuccess)
     #expect(outcome.content?.autoCopied == true)
-    #expect(outcome.content?.autoCopyMessage == "Copied paragraphs to the clipboard.")
+    #expect(outcome.content?.autoCopyMessage == L10n.copiedParagraphs)
     let recorded = await writer.recorded()
     #expect(recorded == ["Hello 世界"])
 }
@@ -168,7 +168,7 @@ private func sampleResult() -> OCRResult {
     )
 
     #expect(outcome.content?.isEmpty == true)
-    #expect(outcome.content?.notice == "No text was recognized in this image.")
+    #expect(outcome.content?.notice == L10n.noTextRecognized)
     let recorded = await writer.recorded()
     #expect(recorded.isEmpty)
 }
@@ -218,7 +218,7 @@ private func sampleResult() -> OCRResult {
 
     #expect(outcome.isSuccess)
     #expect(outcome.content?.autoCopied == false)
-    #expect(outcome.content?.autoCopyMessage == "OCR text could not be copied to the clipboard.")
+    #expect(outcome.content?.autoCopyMessage == L10n.copyFailed)
 }
 
 @Test func manualCopyUsesInjectedWriter() async {

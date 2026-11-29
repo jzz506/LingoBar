@@ -53,13 +53,13 @@ public enum PasteboardSnapshotError: Error, Equatable, Sendable, LocalizedError 
     public var errorDescription: String? {
         switch self {
         case let .emptyItem(index):
-            return "Clipboard item \(index) has no readable representations"
+            return L10n.clipboardItemHasNoRepresentations(index)
         case let .missingRepresentation(type):
-            return "Clipboard representation \(type) could not be read"
+            return L10n.clipboardRepresentationUnreadable(type)
         case .concurrentModification:
-            return "The clipboard changed while it was being captured"
+            return L10n.clipboardChanged
         case .restoreFailed:
-            return "The clipboard snapshot could not be restored"
+            return L10n.clipboardRestoreFailed
         }
     }
 }

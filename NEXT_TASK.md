@@ -1,11 +1,21 @@
 # NEXT_TASK
 
-版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
-状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已修复并验证启动 `windows=0`；P0-017B 修复 Command Code 模型身份/路由/Provider label/诊断；P0-017B-R2 用真实 400 与本地配置证明展示名进入 `model`，并增加请求前目录归一化，399 tests 与 Release 通过；2026-11-29 真实 Command Code 输入翻译成功，仅该链路 USER GUI VERIFIED。划词、截图翻译、截图 OCR、菜单点击与六页交互仍为 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 验收与受控重试。
+版本：Phase 0.1 / P0-018 / 2026-11-29
+状态：`P0-001` 至 `P0-017B-R2` 已执行；P0-018 完成全应用简体中文化与 Accessibility 权限刷新修复，403 tests 与 Release 通过（3.7 MB，SHA `64861f40...`）。权限状态区分 authorized/denied/notDetermined/unknown，从系统设置返回时自动刷新；真实 TCC 授权/撤销、六页中文布局、菜单/设置页交互仍为 USER GUI VERIFIED NOT RUN。仅输入翻译曾 USER GUI VERIFIED；划词、截图翻译、截图 OCR 仍 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 检查中文界面与权限刷新。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
 > 所有任务默认无头执行；任何需要屏幕录制、辅助功能、自动化、键鼠模拟或前台窗口的步骤，必须单独列出并等待用户批准。
+
+## 0.1 P0-018 简体中文界面与权限刷新（已完成，2026-11-29）
+
+- 交付：[docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md](docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md)。
+- 权限：`PermissionHistory` + 只读 TCC 检测；不调用 request/prompt API；`authorized/denied/notDetermined/unknown`；`applicationDidBecomeActive` 与打开设置时刷新；`openPermissionSettings` 记录 attempted。
+- 中文化：`L10n.swift` 统一目录；`Info.plist` `CFBundleDevelopmentRegion=zh-Hans`、`CFBundleLocalizations=[zh-Hans]`；菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误均为中文；品牌/技术字段/用户内容不翻译。
+- 验证：403 tests；Release 3.7 MB、arm64、ad-hoc；SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`。
+- 未验证：真实 TCC 授权/撤销/重启、六页中文布局与长文本、权限页点击、菜单/窗口交互；USER GUI VERIFIED NOT RUN。
+- P0-013 CoreKit 79.31% < 80% 仍 BLOCKED；P1 未启动。
+- 停止条件：用户实际检查中文界面与权限刷新后，再决定下一阶段；不自动进入 P1。
 
 **P0 边界**：只做四条核心旅程（跨应用划词、输入框翻译、截图翻译、截图 OCR）+ 基础设施。P0 **不做**：历史/收藏 UI、ECDICT、TTS、二维码、智能段落完整算法、多列/复杂表格、原图翻译、JS 插件、AppleScript/Shortcuts/Raycast、Anthropic/Gemini 原生适配、真实付费 API 验证。
 

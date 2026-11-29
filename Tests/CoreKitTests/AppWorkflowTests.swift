@@ -316,7 +316,7 @@ struct AppWorkflowTests {
             Issue.record("expected an error, got \(fixture.store.state.content)")
             return
         }
-        #expect(failure.summary == "Translation failed")
+        #expect(failure.summary == L10n.translationFailed)
         #expect(fixture.store.state.providerLabel == "Broken Provider")
     }
 
@@ -357,7 +357,7 @@ struct AppWorkflowTests {
             Issue.record("expected an input error")
             return
         }
-        #expect(failure.summary == "Nothing to translate")
+        #expect(failure.summary == L10n.nothingToTranslate)
         #expect(fixture.panel.showCount > 0)
     }
 
@@ -419,7 +419,7 @@ struct AppWorkflowTests {
             Issue.record("expected error")
             return
         }
-        #expect(failure.summary == "No translation provider is enabled")
+        #expect(failure.summary == L10n.noProviderEnabled)
         #expect(fixture.panel.showCount > 0)
     }
 
@@ -432,8 +432,8 @@ struct AppWorkflowTests {
             Issue.record("expected permission error")
             return
         }
-        #expect(failure.summary.contains("Accessibility"))
-        #expect(failure.detail?.contains("Privacy & Security") == true)
+        #expect(failure.summary == L10n.accessibilityRequired)
+        #expect(failure.detail == L10n.accessibilityRequiredDetail)
     }
 
     @Test("Shutdown cancels the active selection workflow and closes the panel")
@@ -617,8 +617,8 @@ struct AppWorkflowTests {
             Issue.record("expected a configuration error, got \(fixture.store.state.content)")
             return
         }
-        #expect(failure.summary == "Model selection needs attention")
-        #expect(failure.detail?.contains("more than one") == true)
+        #expect(failure.summary == L10n.modelSelectionNeedsAttention)
+        #expect(failure.detail?.contains("多个 API 模型") == true)
         #expect(fixture.settingsStore.load().providerConfigurations.first?.model == "DeepSeek V4.1 Flash (latest)")
     }
 }

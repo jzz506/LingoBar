@@ -53,18 +53,17 @@ final class TranslationPanelStore: ObservableObject {
     var statusText: String {
         switch state.content {
         case .empty:
-            return state.providerLabel == nil ? "Preview only — no provider connected" : "Ready"
+            return state.providerLabel == nil ? L10n.previewOnly : L10n.ready
         case .loading:
-            return "Translating…"
+            return L10n.translating
         case let .results(results):
             let count = results.count
-            let noun = count == 1 ? "result" : "results"
             if let provider = state.providerLabel {
-                return "\(count) \(noun) • \(provider)"
+                return L10n.resultSummary(count: count, provider: provider)
             }
-            return "\(count) \(noun) • preview data, no provider connected"
+            return L10n.previewData
         case .error:
-            return "Translation failed"
+            return L10n.translationFailed
         case let .ocr(content):
             if let failure = content.failure {
                 return failure.summary
@@ -79,8 +78,7 @@ final class TranslationPanelStore: ObservableObject {
                 return message
             }
             let count = content.paragraphs.count
-            let noun = count == 1 ? "paragraph" : "paragraphs"
-            return "\(count) \(noun) • \(content.providerLabel)"
+            return L10n.ocrParagraphSummary(count: count, provider: content.providerLabel)
         }
     }
 

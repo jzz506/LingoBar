@@ -208,7 +208,7 @@ func autoCopyFailureKeepsContent() async throws {
     #expect(outcome.isSuccess)
     #expect(outcome.content?.rawText == "Hello LingoBar")
     #expect(outcome.content?.autoCopied == false)
-    #expect(outcome.content?.autoCopyMessage == "OCR text could not be copied to the clipboard.")
+    #expect(outcome.content?.autoCopyMessage == L10n.copyFailed)
     #expect(writer.texts.count == 1)
 }
 
@@ -250,7 +250,7 @@ func emptyOCRResult() async throws {
         return
     }
     #expect(content.isEmpty)
-    #expect(content.notice == "No text was recognized in this image.")
+    #expect(content.notice == L10n.noTextRecognized)
     #expect(writer.texts.isEmpty)
 }
 

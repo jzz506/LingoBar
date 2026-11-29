@@ -8,33 +8,15 @@ public enum PermissionKind: String, CaseIterable, Codable, Sendable {
     case automation
 
     public var title: String {
-        switch self {
-        case .accessibility: return "Accessibility"
-        case .screenRecording: return "Screen Recording"
-        case .automation: return "Automation"
-        }
+        L10n.permissionTitle(self)
     }
 
     public var purpose: String {
-        switch self {
-        case .accessibility:
-            return "Read selected text in other applications when you invoke selection translation."
-        case .screenRecording:
-            return "Capture the region you select for screenshot translation and OCR."
-        case .automation:
-            return "Reserved for external automation. Not requested in this phase."
-        }
+        L10n.permissionPurpose(self)
     }
 
     public var guidance: String {
-        switch self {
-        case .accessibility:
-            return "Open System Settings → Privacy & Security → Accessibility and enable LingoBar. LingoBar checks status here but never prompts automatically."
-        case .screenRecording:
-            return "Open System Settings → Privacy & Security → Screen Recording and enable LingoBar. The capture prompt is shown only when you start a capture."
-        case .automation:
-            return "Automation is a P2 integration and is not requested in this build. If it is added later, macOS shows a per-app prompt and the result appears in System Settings → Privacy & Security → Automation."
-        }
+        L10n.permissionGuidance(self)
     }
 
     public var settingsURL: URL? {
@@ -62,16 +44,27 @@ public struct PermissionState: Identifiable, Equatable, Sendable {
     public let purpose: String
     public let guidance: String
     public let settingsURL: URL?
+    public let statusDetail: String
 
     public var id: String { kind.rawValue }
 
-    public init(kind: PermissionKind, status: PermissionStatus) {
+    public init(kind: PermissionKind, status: PermissionStatus, statusDetail: String? = nil) {
         self.kind = kind
         self.status = status
         self.title = kind.title
         self.purpose = kind.purpose
         self.guidance = kind.guidance
         self.settingsURL = kind.settingsURL
+        self.statusDetail = statusDetail ?? Self.defaultDetail(for: status)
+    }
+
+    private static func defaultDetail(for status: PermissionStatus) -> String {
+        switch status {
+        case .authorized: return L10n.permissionStatusAuthorizedDetail
+        case .notDetermined: return L10n.permissionStatusNotDeterminedDetail
+        case .denied: return L10n.permissionStatusDeniedDetail
+        case .unknown: return L10n.permissionStatusUnknownDetail
+        }
     }
 }
 
@@ -79,17 +72,19 @@ public protocol PermissionProbing: Sendable {
     func status(for kind: PermissionKind) -> PermissionStatus
 }
 
-/// Read-only probes. `AXIsProcessTrusted()` and `CGPreflightScreenCaptureAccess()`
-/// never prompt; request APIs are intentionally absent from this type.
+/// Read-only probes. `AXIsProcessTrustedWithOptions` is called with the prompt
+/// option explicitly false, and `CGPreflightScreenCaptureAccess` never asks the
+/// user. Request APIs are intentionally absent from this type.
 public struct SystemPermissionProbe: PermissionProbing {
     public init() {}
 
     public func status(for kind: PermissionKind) -> PermissionStatus {
         switch kind {
         case .accessibility:
-            return AXIsProcessTrusted() ? .authorized : .denied
+            let options = ["AXTrustedCheckOptionPrompt": false] as CFDictionary
+            return AXIsProcessTrustedWithOptions(options) ? .authorized : .notDetermined
         case .screenRecording:
-            return CGPreflightScreenCaptureAccess() ? .authorized : .denied
+            return CGPreflightScreenCaptureAccess() ? .authorized : .notDetermined
         case .automation:
             return .unknown
         }
@@ -98,16 +93,56 @@ public struct SystemPermissionProbe: PermissionProbing {
 
 public final class PermissionCenter: Sendable {
     private let probe: any PermissionProbing
+    private let history: any PermissionHistoryStoring
 
-    public init(probe: any PermissionProbing = SystemPermissionProbe()) {
+    public init(
+        probe: any PermissionProbing = SystemPermissionProbe(),
+        history: any PermissionHistoryStoring = UserDefaultsPermissionHistory()
+    ) {
         self.probe = probe
+        self.history = history
     }
 
     public func state(for kind: PermissionKind) -> PermissionState {
-        PermissionState(kind: kind, status: probe.status(for: kind))
+        let raw = probe.status(for: kind)
+        let status: PermissionStatus
+        let detail: String
+
+        switch raw {
+        case .authorized:
+            history.setAuthorized(kind, true)
+            status = .authorized
+            detail = L10n.permissionStatusAuthorizedDetail
+        case .unknown:
+            status = .unknown
+            detail = L10n.permissionStatusUnknownDetail
+        case .denied:
+            status = .denied
+            detail = L10n.permissionStatusDeniedDetail
+        case .notDetermined:
+            if history.wasAuthorized(kind) {
+                status = .denied
+                detail = L10n.permissionStatusRevokedDetail
+            } else if history.hasAttempted(kind) {
+                status = .denied
+                detail = L10n.permissionStatusDeniedDetail
+            } else {
+                status = .notDetermined
+                detail = L10n.permissionStatusNotDeterminedDetail
+            }
+        }
+
+        return PermissionState(kind: kind, status: status, statusDetail: detail)
     }
 
     public func states() -> [PermissionState] {
         PermissionKind.allCases.map(state(for:))
+    }
+
+    /// Records that the user asked us to open System Settings for this
+    /// permission. This never grants anything; it only distinguishes "not
+    /// checked yet" from "checked, still not authorized".
+    public func markUserOpenedSettings(for kind: PermissionKind) {
+        history.markAttempted(kind)
     }
 }

@@ -1,10 +1,12 @@
 # LingoBar
 
-> 版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
+> 版本：Phase 0.1 / P0-018 / 2026-11-29
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-016 已完成。P0-017A 真实启动发现 SwiftUI `Settings` scene 自动打开空白窗；P0-017A-R1 已定位并改为 AppKit 生命周期，修复后启动 `windows=0`、仅状态栏。P0-017B 修复 Command Code 模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断。P0-017B-R2 用真实 400 与本地非敏感配置证明：旧配置把展示名写入 `model`，请求体原样发送；现已增加 catalog-backed 模型身份归一化，请求前解析为 API id，歧义/未知则拒绝发送，并同时覆盖 OpenAI 与 Anthropic 路由。全量 399 tests 通过，Release 3.6 MB、arm64、ad-hoc 签名通过（SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`）。2026-11-29 真实 Command Code 输入翻译成功（`The alloy exhibits excellent strength and ductility.` → `该合金表现出优异的强度和延展性。`），**仅输入链路 USER GUI VERIFIED**；划词、截图翻译、截图 OCR、权限与完整产品验收仍 NOT RUN/BLOCKED；P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
+> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-018 已完成。P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。全量 403 tests 通过（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17），Release 3.7 MB、arm64、ad-hoc 签名通过（SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`）。权限检测结合只读 TCC 检测与本地历史区分 authorized/denied/notDetermined/unknown；从系统设置切回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、权限页交互仍 **USER GUI VERIFIED NOT RUN**。四条 App 链路仍为 APP-LEVEL ENGINEERING VERIFIED；真实 GUI 仅输入翻译曾通过（P0-017B-R2），划词、截图翻译、截图 OCR、菜单/设置页完整交互、快捷键、剪贴板仍 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED。**
+>
+> 历史状态（P0-017B-R2）：**Phase 0.1 文档修订完成；P0-001 至 P0-016 已完成。P0-017A 真实启动发现 SwiftUI `Settings` scene 自动打开空白窗；P0-017A-R1 已定位并改为 AppKit 生命周期，修复后启动 `windows=0`、仅状态栏。P0-017B 修复 Command Code 模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断。P0-017B-R2 用真实 400 与本地非敏感配置证明：旧配置把展示名写入 `model`，请求体原样发送；现已增加 catalog-backed 模型身份归一化，请求前解析为 API id，歧义/未知则拒绝发送，并同时覆盖 OpenAI 与 Anthropic 路由。全量 399 tests 通过，Release 3.6 MB、arm64、ad-hoc 签名通过（SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`）。2026-11-29 真实 Command Code 输入翻译成功（`The alloy exhibits excellent strength and ductility.` → `该合金表现出优异的强度和延展性。`），**仅输入链路 USER GUI VERIFIED**；划词、截图翻译、截图 OCR、权限与完整产品验收仍 NOT RUN/BLOCKED；P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
 >
 > LingoBar 与 Bob 的开发商无关联，不使用 Bob 的源代码、品牌标识、图标、专有素材或受保护的界面资产。Bob 是非开源软件；本项目只参考其公开文档、公开接口和可观察行为。
 
@@ -20,7 +22,7 @@ LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻�
 
 ## 2. 当前阶段
 
-Phase 0.1 完成了跨文档一致性修订。P0-001 建立最小可构建 SwiftPM 骨架；P0-002 加入模型、SQLite、Keychain 与脱敏日志；P0-003 加入快捷键模型/注册管理/录制状态机；P0-004 加入 AX 取词与默认关闭的剪贴板回退；P0-005 加入位置计算、面板状态与 NSPanel 控制器；P0-006 引入 TranslationKit 与 Provider 适配器/HTTP/SSE；P0-007 加入并行编排、独立超时与取消；P0-008 加入 Apple Translation 适配器；P0-009 加入屏幕坐标、选区状态机与 ScreenCaptureKit 服务；P0-010 引入 OCRKit 与 Vision OCR/基础段落；P0-011 加入 OCR 结果窗口与自动复制；P0-012 加入菜单栏、设置、只读权限与脱敏日志；P0-013 完成验证脚本、Release 构建与性能基线；P0-014 用 17 个验收测试证明四条数据链路可运行，但 App 尚未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗、选区覆盖层与 App 级测试，把四条链路从菜单/快捷键目标统一组装起来；P0-016 接入阿里云百炼与 Command Code，新增 Provider 目录、Anthropic Messages 适配器、Keychain 编辑、设置卡片与默认 Provider 路由；P0-017A/R1 修复真实启动的空白 Settings 窗口；P0-017B/R2 修复 Command Code 模型身份与诊断。
+Phase 0.1 完成了跨文档一致性修订。P0-001 建立最小可构建 SwiftPM 骨架；P0-002 加入模型、SQLite、Keychain 与脱敏日志；P0-003 加入快捷键模型/注册管理/录制状态机；P0-004 加入 AX 取词与默认关闭的剪贴板回退；P0-005 加入位置计算、面板状态与 NSPanel 控制器；P0-006 引入 TranslationKit 与 Provider 适配器/HTTP/SSE；P0-007 加入并行编排、独立超时与取消；P0-008 加入 Apple Translation 适配器；P0-009 加入屏幕坐标、选区状态机与 ScreenCaptureKit 服务；P0-010 引入 OCRKit 与 Vision OCR/基础段落；P0-011 加入 OCR 结果窗口与自动复制；P0-012 加入菜单栏、设置、只读权限与脱敏日志；P0-013 完成验证脚本、Release 构建与性能基线；P0-014 用 17 个验收测试证明四条数据链路可运行，但 App 尚未接线；P0-015 新增 `AppComposition`、`AppWorkflowCoordinator`、`AppActionDispatcher`、真实输入窗、选区覆盖层与 App 级测试，把四条链路从菜单/快捷键目标统一组装起来；P0-016 接入阿里云百炼与 Command Code，新增 Provider 目录、Anthropic Messages 适配器、Keychain 编辑、设置卡片与默认 Provider 路由；P0-017A/R1 修复真实启动的空白 Settings 窗口；P0-017B/R2 修复 Command Code 模型身份与诊断；P0-018 完成全应用简体中文与权限刷新修复。
 
 ```text
 Package.swift
@@ -62,7 +64,9 @@ Sources/LingoBarApp/UI/MenuBarController.swift  # NSStatusItem 生命周期与�
 Sources/LingoBarApp/UI/SettingsView.swift       # 六页原生 SwiftUI 设置窗
 Sources/LingoBarApp/UI/SettingsWindowController.swift
 Sources/CoreKit/Settings/SettingsStore.swift    # UserDefaults + JSON
+Sources/CoreKit/Localization/L10n.swift         # 唯一 typed 简体中文目录
 Sources/CoreKit/Permissions/PermissionCenter.swift # 只读状态检测，不申请权限
+Sources/CoreKit/Permissions/PermissionHistory.swift # 授权尝试/曾授权历史，不存凭证
 Sources/CoreKit/Diagnostics/LogBuffer.swift     # 有界、脱敏、可筛选
 Sources/LingoBarApp/Diagnostics/LogView.swift   # 日志面板与安全导出入口
 Sources/LingoBarApp/App/AppComposition.swift    # 单一 composition root、生产图与生命周期
@@ -82,6 +86,8 @@ build/                                     # 生成物，Git 忽略
 ```
 
 P0-017B 先修了模型 **id/展示名/`supported_endpoints`** 分离、协议路由、错误 envelope 与 Provider label。真实 GUI 再次验收时仍返回 400，错误指出 `model` 是展示名；P0-017B-R2 用该 400 响应与本地非敏感配置相互印证，确认旧配置把展示名（且重复三次）持久化进 `model`，请求体原样发送。R2 新增 catalog-backed 模型身份解析：换行候选、空白折叠、精确 id 优先、displayName 唯一映射、歧义/未知拒绝发送；修复后的 id 与路由元数据回写设置，并在请求前完成。OpenAI 与 Anthropic 两条路由都通过 catalog 的 `apiFormat`/`supported_endpoints` 决定，不靠模型名前缀。全量 **399 tests** 通过（TranslationKit 136 + OCRKit 33 + CoreKit 213 + Acceptance 17）；`scripts/verify.sh` 退出 0；Release `.app` **3.6 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`。四条 App 链路仍为 APP-LEVEL ENGINEERING VERIFIED。2026-11-29 真实 Command Code 输入翻译成功，仅输入链路 USER GUI VERIFIED；划词/截图翻译/截图 OCR 仍 NOT RUN。P0-013 的 CoreKit 覆盖率 **79.31%**（目标 80%）仍为 **BLOCKED**，原因是 ScreenCaptureKit/AX/Carbon/NSEvent/OSLog 系统适配器在无 GUI、无权限约束下无法执行；未排除文件、未伪造测试。Provider 90.52%、TranslationKit 90.31%、OCRKit 94.59% 达标。真实 Key 未被读取/输出；输入翻译以外的网络请求、菜单栏/设置页交互、选区覆盖层、权限提示、ScreenCaptureKit、AX 与剪贴板行为仍为 USER GUI VERIFIED NOT RUN 或 NOT RUN。详细根因与受控重试步骤见 [docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md](docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md)。
+
+P0-018 将用户可见界面统一为简体中文，并把权限检测从单一 `AXIsProcessTrusted()` 布尔改为“只读 TCC 检测 + 本地历史”：新增 `L10n.swift` 集中字符串、`PermissionHistory` 记录用户打开过系统设置与曾观察到授权；`PermissionCenter` 区分 authorized/denied/notDetermined/unknown，`statusDetail` 解释原因；`applicationDidBecomeActive` 从系统设置返回时自动刷新。全量 **403 tests** 通过（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17）；Release `.app` **3.7 MB**、arm64、ad-hoc 签名通过，可执行文件 SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`。真实 TCC 授权/撤销、六页中文布局与权限页交互仍为 USER GUI VERIFIED NOT RUN；P0-013 CoreKit 79.31% BLOCKED 保留。详见 [docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md](docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md)。
 
 十份阶段文档：
 
@@ -150,4 +156,4 @@ bash scripts/build-app.sh
 
 ## 6. 下一步
 
-P0-001 至 P0-016 已执行；P0-017A/R1 修复真实启动空白 Settings 窗口；P0-017B/R2 修复 Command Code 模型身份与诊断。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 仍为 BLOCKED；P0-015 已完成 composition root、输入窗、选区覆盖层、菜单/快捷键分发与 App 级测试，四条链路 APP-LEVEL ENGINEERING VERIFIED；P0-016 接入阿里云百炼与 Command Code。仍阻塞产品验收：划词翻译、截图翻译、截图 OCR、菜单/设置页交互、权限、截图、快捷键与剪贴板仍未验证；P0-013 CoreKit 覆盖率仍 BLOCKED。下一步应在单独授权下做一次受控真实翻译与人工 GUI 验收；在此之前不宣称 P0 完成，也不自动进入 P1。当前不启动 GUI、不显示设置/关于面板、不创建或显示真实 NSPanel、不安装 NSEvent monitor、不注册真实全局快捷键、不执行真实 AX 取词或剪贴板回退、不申请权限、不调用真实 API。付费 API、真实凭证、GUI 交互和权限仍需单独批准。
+P0-001 至 P0-018 已执行；P0-017A/R1 修复真实启动空白 Settings 窗口；P0-017B/R2 修复 Command Code 模型身份与诊断；P0-018 完成全应用简体中文与权限刷新修复。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 仍为 BLOCKED；P0-015 已完成 composition root、输入窗、选区覆盖层、菜单/快捷键分发与 App 级测试，四条链路 APP-LEVEL ENGINEERING VERIFIED；P0-016 接入阿里云百炼与 Command Code。仍阻塞产品验收：划词翻译、截图翻译、截图 OCR、菜单/设置页交互、权限、截图、快捷键与剪贴板仍未验证；P0-013 CoreKit 覆盖率仍 BLOCKED。下一步应进行人工 GUI 验收（权限刷新、六页中文布局、菜单/窗口交互）；在此之前不宣称 P0 完成，也不自动进入 P1。当前不启动 GUI、不显示设置/关于面板、不创建或显示真实 NSPanel、不安装 NSEvent monitor、不注册真实全局快捷键、不执行真实 AX 取词或剪贴板回退、不申请权限、不调用真实 API。付费 API、真实凭证、GUI 交互和权限仍需单独批准。

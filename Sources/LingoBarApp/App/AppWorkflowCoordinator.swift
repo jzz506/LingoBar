@@ -89,8 +89,8 @@ final class AppWorkflowCoordinator {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else {
                     self.showError(
-                        summary: "No text selected",
-                        detail: "Select text in another app, then try again."
+                        summary: L10n.noTextSelected,
+                        detail: L10n.noTextSelectedDetail
                     )
                     return
                 }
@@ -117,8 +117,8 @@ final class AppWorkflowCoordinator {
         let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             showError(
-                summary: "Nothing to translate",
-                detail: "Enter some text before translating.",
+                summary: L10n.nothingToTranslate,
+                detail: L10n.nothingToTranslateDetail,
                 retryable: false
             )
             return
@@ -224,15 +224,15 @@ final class AppWorkflowCoordinator {
             let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
                 showError(
-                    summary: "No text recognized",
-                    detail: "The selected area did not contain readable text."
+                    summary: L10n.noTextRecognizedTitle,
+                    detail: L10n.noTextRecognizedDetail
                 )
                 return
             }
             await translate(text, providerSuffix: " · OCR")
         } catch {
             showError(
-                summary: "Screenshot translation failed",
+                summary: L10n.screenshotTranslationFailed,
                 detail: Self.safeDescription(of: error)
             )
         }
@@ -255,7 +255,7 @@ final class AppWorkflowCoordinator {
             }
         } catch {
             showError(
-                summary: "Screenshot OCR failed",
+                summary: L10n.screenshotOCRFailed,
                 detail: Self.safeDescription(of: error)
             )
         }
@@ -275,8 +275,8 @@ final class AppWorkflowCoordinator {
         }
         guard !enabled.isEmpty else {
             showError(
-                summary: "No translation provider is enabled",
-                detail: "Configure a provider before translating."
+                summary: L10n.noProviderEnabled,
+                detail: L10n.noProviderEnabledDetail
             )
             return
         }
@@ -313,7 +313,7 @@ final class AppWorkflowCoordinator {
                 }
             } catch {
                 showError(
-                    summary: "Model selection needs attention",
+                    summary: L10n.modelSelectionNeedsAttention,
                     detail: Self.safeDescription(of: error),
                     retryable: false
                 )
@@ -349,7 +349,7 @@ final class AppWorkflowCoordinator {
             guard !result.successfulResults.isEmpty else {
                 let detail = result.failures.first?.error?.localizedDescription
                 showError(
-                    summary: "Translation failed",
+                    summary: L10n.translationFailed,
                     detail: detail,
                     retryable: true
                 )
@@ -363,12 +363,12 @@ final class AppWorkflowCoordinator {
             panel.close()
         } catch let error as OrchestrationError {
             showError(
-                summary: "Translation failed",
+                summary: L10n.translationFailed,
                 detail: Self.safeDescription(of: error)
             )
         } catch {
             showError(
-                summary: "Translation failed",
+                summary: L10n.translationFailed,
                 detail: Self.safeDescription(of: error)
             )
         }
@@ -396,9 +396,9 @@ final class AppWorkflowCoordinator {
                 } else {
                     do {
                         try await self.dependencies.ocrWriter.write(text)
-                        self.panelStore.setOCRCopyFeedback("Copied to clipboard")
+                        self.panelStore.setOCRCopyFeedback(L10n.copiedToClipboard)
                     } catch {
-                        self.panelStore.setOCRCopyFeedback("Copy failed")
+                        self.panelStore.setOCRCopyFeedback(L10n.copyFailed)
                     }
                 }
             }
@@ -421,13 +421,13 @@ final class AppWorkflowCoordinator {
         if let selectionError = error as? SelectionCaptureError,
            selectionError == .permissionDenied {
             showError(
-                summary: "Accessibility permission is required",
-                detail: "Enable LingoBar in System Settings → Privacy & Security → Accessibility, then try again.",
+                summary: L10n.accessibilityRequired,
+                detail: L10n.accessibilityRequiredDetail,
                 retryable: false
             )
         } else {
             showError(
-                summary: "Selection capture failed",
+                summary: L10n.selectionCaptureFailed,
                 detail: Self.safeDescription(of: error)
             )
         }
@@ -453,7 +453,7 @@ final class AppWorkflowCoordinator {
         if let localized = (error as? LocalizedError)?.errorDescription {
             return localized
         }
-        return "The operation could not be completed."
+        return L10n.operationFailed
     }
 }
 

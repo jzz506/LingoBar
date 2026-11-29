@@ -28,7 +28,7 @@ struct TranslationView: View {
         .frame(minWidth: 320, idealWidth: 420, maxWidth: 900, minHeight: 160, alignment: .topLeading)
         .background(.regularMaterial)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("LingoBar translation panel")
+        .accessibilityLabel(L10n.translationPanelAccessibility)
         .accessibilityIdentifier("TranslationPanel")
     }
 
@@ -45,7 +45,7 @@ struct TranslationView: View {
 
             Spacer(minLength: 8)
 
-            Text(store.state.providerLabel ?? "No provider")
+            Text(store.state.providerLabel ?? L10n.noProvider)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -56,16 +56,16 @@ struct TranslationView: View {
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .help(store.state.isPinned ? "Unpin panel" : "Pin panel")
-            .accessibilityLabel(store.state.isPinned ? "Unpin panel" : "Pin panel")
+            .help(store.state.isPinned ? L10n.unpinPanel : L10n.pinPanel)
+            .accessibilityLabel(store.state.isPinned ? L10n.unpinPanel : L10n.pinPanel)
 
             Button(action: store.requestClose) {
                 Image(systemName: "xmark")
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .help("Close panel")
-            .accessibilityLabel("Close panel")
+            .help(L10n.closePanel)
+            .accessibilityLabel(L10n.closePanel)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -92,9 +92,9 @@ struct TranslationView: View {
             Image(systemName: "text.cursor")
                 .font(.system(size: 22))
                 .foregroundStyle(.secondary)
-            Text("No translation yet")
+            Text(L10n.noTranslation)
                 .font(.headline)
-            Text("Select text, then use the menu bar or a configured shortcut.")
+            Text(L10n.selectTextHint)
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -106,9 +106,9 @@ struct TranslationView: View {
         VStack(alignment: .leading, spacing: 10) {
             ProgressView()
                 .controlSize(.small)
-            Text("Translating…")
+            Text(L10n.translating)
                 .font(.callout)
-            Text("Waiting for an injected result.")
+            Text(L10n.waitingForResult)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -141,13 +141,13 @@ struct TranslationView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
-                Button("Retry") {
+                Button(L10n.retry) {
                     store.retry()
                 }
                 .disabled(!store.canRetry)
-                .accessibilityLabel("Retry translation")
+                .accessibilityLabel(L10n.retryTranslation)
                 if !failure.isRetryable {
-                    Text("This error is not retryable.")
+                    Text(L10n.errorNotRetryable)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -169,27 +169,27 @@ struct TranslationView: View {
             Button {
                 store.retry()
             } label: {
-                Label("Retry", systemImage: "arrow.clockwise")
+                Label(L10n.retry, systemImage: "arrow.clockwise")
             }
             .buttonStyle(.borderless)
             .disabled(!store.canRetry)
-            .accessibilityLabel("Retry translation")
+            .accessibilityLabel(L10n.retryTranslation)
 
             Button {
                 store.copyResults()
             } label: {
-                Label("Copy", systemImage: "doc.on.doc")
+                Label(L10n.copy, systemImage: "doc.on.doc")
             }
             .buttonStyle(.borderless)
             .disabled(!store.canCopy)
-            .accessibilityLabel("Copy translation")
+            .accessibilityLabel(L10n.copyTranslation)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
     }
 
     private var sourceLabel: String {
-        store.state.sourceLanguage?.maximalIdentifier ?? "Auto-detect"
+        store.state.sourceLanguage?.maximalIdentifier ?? L10n.autoDetect
     }
 
     private var targetLabel: String {
@@ -210,7 +210,7 @@ private struct TranslationResultCard: View {
                 if result.isStreaming {
                     ProgressView()
                         .controlSize(.mini)
-                    Text("streaming")
+                    Text(L10n.streaming)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -231,6 +231,6 @@ private struct TranslationResultCard: View {
         .padding(12)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Translation from \(result.providerID)")
+        .accessibilityLabel(L10n.translationFrom(result.providerID))
     }
 }

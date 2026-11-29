@@ -134,17 +134,17 @@ extension KeyComboError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .malformed(reason):
-            return "Malformed shortcut: \(reason)"
+            return L10n.malformedShortcut(reason)
         case .missingModifier:
-            return "A global shortcut needs at least one modifier"
+            return L10n.shortcutNeedsModifier
         case .missingKey:
-            return "A shortcut needs a non-modifier key"
+            return L10n.shortcutNeedsKey
         case .modifierOnly:
-            return "Modifier-only shortcuts are not supported"
+            return L10n.shortcutUnsupportedModifier
         case let .unsupportedModifier(modifier):
-            return "Unsupported modifier: \(modifier)"
+            return L10n.unsupportedShortcutModifier(modifier)
         case let .unsupportedKey(key):
-            return "Unsupported key: \(key)"
+            return L10n.unsupportedShortcutKey(key)
         }
     }
 }
@@ -239,11 +239,11 @@ public struct KeyCombo: Codable, Sendable, Equatable, Hashable, CustomStringConv
 
     private static func name(for modifier: KeyModifiers) -> String {
         switch modifier {
-        case .command: return "Command"
-        case .option: return "Option"
-        case .control: return "Control"
-        case .shift: return "Shift"
-        default: return "Unknown"
+        case .command: return "⌘"
+        case .option: return "⌥"
+        case .control: return "⌃"
+        case .shift: return "⇧"
+        default: return L10n.unknown
         }
     }
 
@@ -316,8 +316,7 @@ public struct KeyCombo: Codable, Sendable, Equatable, Hashable, CustomStringConv
 /// A settings-facing warning, not a remapping mechanism. LingoBar never changes
 /// the user's shortcut silently or edits the system input source.
 public enum HotkeyCompatibility {
-    public static let macOS15OptionLetterAdvisory =
-        "On macOS 15, some Option+letter shortcuts may conflict with the system input source. Use Control+letter or adjust the input source in System Settings."
+    public static let macOS15OptionLetterAdvisory = L10n.shortcutsAdvisory
 
     public static func advisory(for combo: KeyCombo) -> String? {
         guard combo.modifiers == [.option],
@@ -393,19 +392,19 @@ extension HotkeyError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unknownAction:
-            return "Unknown hotkey action"
+            return L10n.hotkeyUnknownAction
         case .invalidCombination:
-            return "Invalid hotkey combination"
+            return L10n.hotkeyInvalidCombination
         case .duplicateCombination:
-            return "The shortcut is already assigned to another LingoBar action"
+            return L10n.hotkeyDuplicate
         case .carbonConflict:
-            return "The shortcut is already used by macOS or another application"
+            return L10n.hotkeyCarbonConflict
         case let .carbonStatus(status):
-            return "Carbon hotkey operation failed (OSStatus \(status))"
+            return L10n.carbonHotkeyStatus(status)
         case .registrarFailure:
-            return "The hotkey registrar failed"
+            return L10n.hotkeyRegistrarFailed
         case .unregistrationFailure:
-            return "Failed to unregister the existing hotkey"
+            return L10n.hotkeyUnregisterFailed
         }
     }
 }

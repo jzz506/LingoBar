@@ -8,8 +8,8 @@ public enum OCRTextMode: String, CaseIterable, Sendable, Equatable, Hashable {
 
     public var displayName: String {
         switch self {
-        case .paragraphs: return "Paragraphs"
-        case .raw: return "Raw OCR"
+        case .paragraphs: return L10n.paragraphs
+        case .raw: return L10n.rawOCR
         }
     }
 }

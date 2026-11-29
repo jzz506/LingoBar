@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreKit
 import Foundation
 import ImageIO
 import Vision
@@ -44,7 +45,7 @@ public struct VisionOCRProvider: OCRRecognizing, Sendable {
         do {
             try handler.perform([request])
         } catch {
-            throw OCRError.recognitionFailed("Vision text recognition did not complete")
+            throw OCRError.recognitionFailed(L10n.ocrProviderIncomplete)
         }
 
         guard let observations = request.results else {

@@ -21,14 +21,14 @@ struct OCRResultView: View {
         .frame(minWidth: 320, idealWidth: 420, maxWidth: 900, minHeight: 180, alignment: .topLeading)
         .background(.regularMaterial)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("LingoBar OCR result")
+        .accessibilityLabel(L10n.ocrPanelAccessibility)
         .accessibilityIdentifier("OCRResultPanel")
     }
 
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("OCR Result")
+                Text(L10n.ocrResult)
                     .font(.system(size: 13, weight: .semibold))
                 Text(content.providerLabel)
                     .font(.system(size: 11))
@@ -40,12 +40,12 @@ struct OCRResultView: View {
 
             if content.lowConfidenceCount > 0 {
                 Label(
-                    "\(content.lowConfidenceCount) low confidence",
+                    L10n.lowConfidenceCount(content.lowConfidenceCount),
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.orange)
-                .help("Low-confidence OCR lines are kept unchanged and marked.")
+                .help(L10n.lowConfidenceHelp)
             }
 
             Button(action: store.togglePin) {
@@ -53,16 +53,16 @@ struct OCRResultView: View {
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .help(store.state.isPinned ? "Unpin panel" : "Pin panel")
-            .accessibilityLabel(store.state.isPinned ? "Unpin panel" : "Pin panel")
+            .help(store.state.isPinned ? L10n.unpinPanel : L10n.pinPanel)
+            .accessibilityLabel(store.state.isPinned ? L10n.unpinPanel : L10n.pinPanel)
 
             Button(action: store.requestClose) {
                 Image(systemName: "xmark")
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .help("Close panel")
-            .accessibilityLabel("Close panel")
+            .help(L10n.closePanel)
+            .accessibilityLabel(L10n.closePanel)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -71,7 +71,7 @@ struct OCRResultView: View {
     private var modePicker: some View {
         HStack(spacing: 10) {
             Picker(
-                "OCR text mode",
+                L10n.ocrTextMode,
                 selection: Binding(
                     get: { store.ocrTextMode },
                     set: { store.setOCRTextMode($0) }
@@ -88,7 +88,7 @@ struct OCRResultView: View {
             Spacer(minLength: 8)
 
             Toggle(
-                "Auto-copy",
+                L10n.autoCopy,
                 isOn: Binding(
                     get: { store.ocrAutoCopyEnabled },
                     set: { store.setOCRAutoCopyEnabled($0) }
@@ -96,7 +96,7 @@ struct OCRResultView: View {
             )
             .toggleStyle(.checkbox)
             .font(.system(size: 11))
-            .help("Copy the selected OCR view as plain text; this replaces the clipboard.")
+            .help(L10n.autoCopyHelp)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -117,7 +117,7 @@ struct OCRResultView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
-                Text("Raw OCR was not copied. Retry after adjusting the crop or image.")
+                Text(L10n.rawOCRNotCopied)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -130,7 +130,7 @@ struct OCRResultView: View {
                     .foregroundStyle(.secondary)
                 Text(notice)
                     .font(.headline)
-                Text("Try a tighter crop or a clearer image. Raw OCR was not modified.")
+                Text(L10n.tryBetterImage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -140,8 +140,8 @@ struct OCRResultView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(store.ocrTextMode == .raw
-                        ? "Raw OCR output, joined in recognizer order. Characters are not corrected."
-                        : "Paragraphs are grouped from the raw OCR lines. Characters are not corrected.")
+                        ? L10n.rawOCRNotice
+                        : L10n.paragraphNotice)
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -161,7 +161,7 @@ struct OCRResultView: View {
                                             .font(.system(size: 9))
                                             .foregroundStyle(.orange)
                                     }
-                                    Text(paragraph.lineCount == 1 ? "1 line" : "\(paragraph.lineCount) lines")
+                                    Text(L10n.lineCount(paragraph.lineCount))
                                         .font(.system(size: 9))
                                         .foregroundStyle(.tertiary)
                                 }
@@ -189,7 +189,7 @@ struct OCRResultView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: store.copyResults) {
-                Label("Copy", systemImage: "doc.on.doc")
+                Label(L10n.copy, systemImage: "doc.on.doc")
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -197,7 +197,7 @@ struct OCRResultView: View {
             .accessibilityIdentifier("OCRCopyButton")
 
             Button(action: store.retry) {
-                Label("Retry", systemImage: "arrow.clockwise")
+                Label(L10n.retry, systemImage: "arrow.clockwise")
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -214,15 +214,15 @@ struct OCRResultView: View {
         }
         if let failure = content.failure {
             return failure.isRetryable
-                ? "OCR failed; retry is available."
-                : "OCR failed; this error is not retryable."
+                ? L10n.ocrFailedRetry
+                : L10n.ocrFailedNoRetry
         }
         if !store.ocrAutoCopyEnabled {
-            return "Auto-copy is off; copy is manual."
+            return L10n.autoCopyOff
         }
         if let message = content.autoCopyMessage {
             return message
         }
-        return "Auto-copy is on; replaces the clipboard with plain text."
+        return L10n.autoCopyOn
     }
 }
