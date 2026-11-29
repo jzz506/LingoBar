@@ -1,7 +1,7 @@
 # NEXT_TASK
 
 版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
-状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已修复并验证启动 `windows=0`；P0-017B 修复 Command Code 模型身份/路由/Provider label/诊断；P0-017B-R2 用真实 400 与本地配置证明展示名进入 `model`，并增加请求前目录归一化，399 tests 与 Release 通过。真实 Command Code 翻译等待一次受控重试；菜单点击与六页交互仍为 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 验收与受控重试。
+状态：`P0-001` 至 `P0-016` 已执行；P0-017A 启动检查曾因内置 SwiftUI Settings scene 自动打开空白窗口判 FAIL；P0-017A-R1 已修复并验证启动 `windows=0`；P0-017B 修复 Command Code 模型身份/路由/Provider label/诊断；P0-017B-R2 用真实 400 与本地配置证明展示名进入 `model`，并增加请求前目录归一化，399 tests 与 Release 通过；2026-11-29 真实 Command Code 输入翻译成功，仅该链路 USER GUI VERIFIED。划词、截图翻译、截图 OCR、菜单点击与六页交互仍为 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80%，保持 BLOCKED。下一项不是 Phase B/P1；等待用户人工 GUI 验收与受控重试。
 
 > 本文件是 Phase 0 结束后的执行入口。**在用户明确批准前，不开始编码。**
 >
@@ -299,7 +299,9 @@ P0-015 App Composition Root 与四条链路接线
 - 根因：旧配置把展示名（重复三次）写进 `ProviderConfig.model`；P0-017B 的 refresh 只做 exact 匹配，未迁移；请求体原样发送展示名，服务器 400。
 - 修复：`ProviderModelIdentityResolver` 请求前读取 catalog，拆分换行候选、归一化空白/大小写、精确 id 优先、displayName 唯一映射；唯一才替换并回写 `model/modelDisplayName/apiFormat/supportedEndpoints`；歧义/未知则阻止请求并显示 `Model selection needs attention`。设置页 Refresh 复用同一 normalizer。
 - 测试：399 passed（CoreKit 213 + TranslationKit 136 + OCRKit 33 + Acceptance 17）；Release 3.6 MB、arm64、ad-hoc、SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`。
-- 真实 Command Code 翻译：**NOT RUN**，等待一次受控重试；P0-013 CoreKit 79.31% 仍 BLOCKED。
+- 真实 Command Code 输入翻译：**PASS（2026-11-29）**；原文 `The alloy exhibits excellent strength and ductility.`，译文 `该合金表现出优异的强度和延展性。`；证据 [screenshot](docs/evidence/2026-11-29-command-code-input-translation.webp)。
+- 其他链路：划词翻译、截图翻译、截图 OCR 仍 **NOT RUN**；菜单/设置页/权限/快捷键/剪贴板仍 NOT RUN。
+- P0-013 CoreKit 79.31% 仍 **BLOCKED**；完整产品验收未通过，P1 未启动。
 
 ## 2. P0 之后
 

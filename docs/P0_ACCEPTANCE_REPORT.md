@@ -5,6 +5,7 @@
 - 分支：`feature/p0-014-acceptance`
 - 环境：macOS 27.0，arm64，Swift 6.4，Command Line Tools only
 - 执行方式：全部无头；未启动 App，未显示 GUI，未模拟键鼠，未申请权限，未访问真实剪贴板，未调用收费 API，未读取凭证
+- **后续 GUI 更新（2026-11-29）**：P0-015 已补齐输入入口；用户以真实 Command Code Provider 完成一次输入翻译，面板返回 `该合金表现出优异的强度和延展性。`。因此仅“输入翻译”从 NOT RUN 更新为 **USER GUI VERIFIED**；其余链路仍 NOT RUN，不改变本报告对完整产品的 BLOCKED 结论。
 
 ## 1. 结论
 
@@ -14,12 +15,12 @@
 |---|---|
 | 四条数据链路（Mock/合成输入） | **ENGINEERING VERIFIED，4/4** |
 | App 级产品组装 | **BLOCKED，0/4**：无 composition root、无输入视图、无截图/划词入口、未注册快捷键、未显示面板 |
-| 真实用户 GUI 验收 | **USER GUI VERIFIED NOT RUN，0/12** |
+| 真实用户 GUI 验收 | **1/12（仅输入翻译 PASS，2026-11-29；其余 NOT RUN）** |
 | P0-013 CoreKit 覆盖率 | **BLOCKED 保留**：79.31% < 80%，未降阈值、未排除系统适配器、未改写为 PASS |
 | 真实本地模型 | **NOT RUN**：Ollama 11434 与 LM Studio 1234 均拒绝连接 |
 | 真实网络 Provider / 真实截图 / 真实 AX / 真实剪贴板 | **NOT RUN** |
 
-因此不能声称 P0 已经是“可用的完整产品”。测试证明的是组件之间的数据契约和错误路径，不是用户能够从菜单栏、快捷键或截图入口完成一次翻译。
+除已人工验证的输入翻译外，仍不能声称 P0 是“可用的完整产品”。测试证明的是组件之间的数据契约和错误路径；划词、截图翻译、截图 OCR、权限与快捷键仍未由用户完成真实旅程。
 
 ## 2. 四条链路的测试证据
 
@@ -28,7 +29,7 @@
 | 链路 | 覆盖内容 | 结果 | 产品级阻塞 |
 |---|---|---|---|
 | Selection Translation | Mock AX 选区 → `SelectionReader` → `TranslationRequest` → Mock Provider → `TranslationResult` → `TranslationPanelState`；空选区不调用 Provider | PASS（2 tests） | `SelectionReader` 未在 App 中实例化；无可触发的划词入口/快捷键 |
-| Input Translation | 文本 → Request → Mock Provider → Result → 结果状态；空输入在 Provider 前拒绝 | PASS（2 tests） | 无输入文本框/输入翻译视图；仅测试了 `AcceptanceHarness` |
+| Input Translation | 文本 → Request → Mock Provider → Result → 结果状态；空输入在 Provider 前拒绝 | PASS（2 tests）；**2026-11-29 真实 GUI 输入翻译 PASS** | P0-015 已补输入视图；真实 Provider 链路已人工验证 |
 | Screenshot Translation | 合成屏幕 → Mock capture（记录 rect）→ 真实 Vision OCR → 文本整理 → Mock Provider → 翻译结果；label 带 ` · OCR` | PASS（1 test） | 无截图入口、无选区覆盖层接线、未注册截图快捷键 |
 | Screenshot OCR | 合成屏幕 → Mock capture → 真实 Vision → `ParagraphBuilder` → `OCRSession` → `OCRPanelCoordinator` → `OCRPanelContent` → Mock writer；raw/段落/自动复制 | PASS（1 test） | `OCRPanelCoordinator` 已定义但未被 App 实例化；无截图入口；面板未显示 |
 

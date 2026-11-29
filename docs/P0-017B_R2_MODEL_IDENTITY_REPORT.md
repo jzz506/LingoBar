@@ -23,7 +23,17 @@ Request ID: a6204a7f082b9e4d-SJC
 
 这不是 Key，也不是用户原文。它直接证明：请求前的配置中 `model` 是 displayName；`OpenAICompatibleProvider` 原样把 `configuration.model` 写入请求体，于是服务器返回 400。
 
-**已修复。** 但不能宣称真实 Command Code 翻译成功：修复后的真实请求仍需一次用户授权的受控重试；在此之前 **LIVE API = NOT RUN**。
+**已修复，并已在 2026-11-29 完成一次真实输入翻译。**
+
+- 原文：`The alloy exhibits excellent strength and ductility.`
+- 译文：`该合金表现出优异的强度和延展性。`
+- Provider：Command Code
+- 模型展示名：`DeepSeek V4.1 Flash (latest)`
+- 结果：真实 API 请求成功，悬浮面板显示 1 条结果。
+
+证据截图：[2026-11-29 Command Code 输入翻译成功](evidence/2026-11-29-command-code-input-translation.webp)。
+
+这次成功只证明 **输入翻译链路** 在真实 Provider 下可用；不证明划词翻译、截图翻译、截图 OCR、权限、快捷键或完整产品验收。
 
 ## 2. 当前运行 App 与 commit 的关系
 
@@ -177,17 +187,14 @@ API id 依据真实模型目录；本报告不硬编码展示名映射表，也�
 ## 8. 真实请求状态
 
 - 修复前真实请求：**FAILED / HTTP 400**，证据见第 1 节。
-- 修复后真实请求：**NOT RUN**。
-- 需要一次用户授权的受控翻译确认；本轮没有读取 Key、没有调用真实 API、没有修改 Keychain。
+- 修复后真实请求：**PASS（2026-11-29，输入翻译）**。
+- 原文：`The alloy exhibits excellent strength and ductility.`
+- 译文：`该合金表现出优异的强度和延展性。`
+- 结果：悬浮面板显示 `1 result · Command Code · DeepSeek V4.1 Flash (latest)`。
+- 证据：[截图](evidence/2026-11-29-command-code-input-translation.webp)。
+- 本轮没有读取或输出 Key，没有重复调用真实 API，没有修改 Keychain。
 
-受控重试步骤：
-
-1. 用本轮 Release 启动 App。
-2. 打开 Settings → Providers → Command Code。
-3. 点击 Refresh 确认目录；若旧值仍在，应看到 “restored API model ID” 或要求重新选择。
-4. 确认 `Available models` 中选中的是 `DeepSeek V4.1 Flash (latest)`（展示名），但保存后的 API model 是 `deepseek/deepseek-v4.1-flash`。
-5. 执行一次输入翻译。
-6. 若仍失败，导出 Diagnostics；反馈 status、request id、error type/code/param/sanitized message，**不要提供 Key**。
+已归档证据只覆盖输入翻译；其他链路仍按下表保持 NOT RUN。
 
 ## 9. 状态矩阵
 
@@ -198,8 +205,10 @@ API id 依据真实模型目录；本报告不硬编码展示名映射表，也�
 | 请求体只使用 API id | ENGINEERING VERIFIED（Mock + 保存/重载回归） |
 | 歧义/未知模型不发请求 | ENGINEERING VERIFIED |
 | OpenAI 与 Anthropic 路由元数据 | ENGINEERING VERIFIED |
-| Command Code 真实翻译 | **NOT RUN** |
-| GUI 配置界面 | USER GUI VERIFIED NOT RUN |
+| Command Code 真实翻译（输入翻译） | **PASS（USER GUI VERIFIED，2026-11-29）** |
+| 划词翻译 / 截图翻译 / 截图 OCR | **NOT RUN** |
+| GUI 配置界面（Refresh/选择/保存） | USER GUI VERIFIED NOT RUN |
+| 其他设置页、菜单栏、权限、快捷键、剪贴板 | USER GUI VERIFIED NOT RUN |
 | P0-013 CoreKit 80% | **BLOCKED**（未降低门槛） |
 
 P1 未启动。

@@ -3,7 +3,7 @@
 版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
 日期：2026-11-29
 阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-016 + P0-017A（First Launch）+ P0-017A-R1（空白窗口根因修复）+ P0-017B（Command Code 修复）+ P0-017B-R2（模型身份根因修复）
-结论：**P0-017B-R2 用真实 400 与本地非敏感配置证明旧配置把展示名写入 `model`；已增加 catalog-backed 模型身份解析，请求前统一为 API id，歧义/未知拒绝发送，并覆盖 OpenAI/Anthropic 两路由。399 tests、Release 3.6 MB、arm64、ad-hoc 签名通过。真实 Command Code 请求尚未重试，LIVE API 仍为 NOT RUN；P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
+结论：**P0-017B-R2 用真实 400 与本地非敏感配置证明旧配置把展示名写入 `model`；已增加 catalog-backed 模型身份解析，请求前统一为 API id，歧义/未知拒绝发送，并覆盖 OpenAI/Anthropic 两路由。399 tests、Release 3.6 MB、arm64、ad-hoc 签名通过。2026-11-29 真实 Command Code 输入翻译成功，输入链路 USER GUI VERIFIED；划词/截图翻译/截图 OCR 仍 NOT RUN，产品级未完成。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -493,5 +493,15 @@ P0-001 至 P0-015 已执行。P0-013 的验证与性能基线完成，但 CoreKi
 - 两条路由：均使用 catalog 的 `apiFormat`/`supported_endpoints`，不使用名称前缀；仅 `/responses` 或未知拒绝，不静默降级。
 - 测试：新增 `ProviderModelIdentityTests` 6 个、`AppWorkflowTests` 2 个、`ProviderSettingsModelTests` 1 个；全量 **399 passed**（CoreKit 213 + TranslationKit 136 + OCRKit 33 + Acceptance 17）。
 - 构建：`bash scripts/verify.sh` 退出 0；Release 3.6 MB、arm64、Info.plist、ad-hoc 签名通过；可执行 SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`。
-- 真实 Command Code 翻译仍 **NOT RUN**，需一次用户授权的受控重试；旧 400 的服务器 error envelope 仍 **UNVERIFIED**（本轮已能解析并记录后续 envelope）。
+- 旧 400 的服务器 error envelope 仍 **UNVERIFIED**（本轮已能解析并记录后续 envelope）。
 - 交付：`docs/P0-017B_R2_MODEL_IDENTITY_REPORT.md`。P1 未启动。
+
+## 23. 首次真实 Command Code 输入翻译成功（2026-11-29）
+
+- 用户以真实 Command Code Provider 完成一次输入翻译；未读取/输出 Key，未重复调用真实 API。
+- 原文：`The alloy exhibits excellent strength and ductility.`
+- 译文：`该合金表现出优异的强度和延展性。`
+- 面板：`1 result · Command Code · DeepSeek V4.1 Flash (latest)`。
+- 证据：[screenshot](docs/evidence/2026-11-29-command-code-input-translation.webp)。
+- 范围：仅 **Input Translation = USER GUI VERIFIED**。Selection Translation、Screenshot Translation、Screenshot OCR、菜单点击、设置页交互、权限、快捷键、剪贴板仍未验证。
+- P0-013 CoreKit 79.31% < 80% 仍 **BLOCKED**；不声称完整产品验收通过；P1 未启动。

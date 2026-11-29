@@ -1,7 +1,7 @@
 # LingoBar 人工 GUI 验收清单
 
-- 版本：Phase 0.1 / P0-015 / 2026-11-25
-- 状态：**全部 NOT RUN**
+- 版本：Phase 0.1 / P0-017B-R2 / 2026-11-29
+- 状态：**部分通过：输入翻译 PASS；其余 NOT RUN**
 - 前提：本清单只能在用户明确授权后执行。执行者必须是真人；不得由脚本模拟键鼠，不得自动授予权限。
 - 当前环境未安装 Xcode、无签名身份；只能运行本地 ad-hoc 构建的 `build/LingoBar.app`。
 - 未执行的项不得标记 PASS；若某项因产品尚未接线而无法执行，记为 **BLOCKED**，不是 PASS。
@@ -30,7 +30,7 @@
 
 ## 1.1 P0-015 四条 App 用户旅程
 
-**前置**：设置中至少启用一个 Provider。当前 Providers 页只读，生产配置没有启用项；因此第 3、4 项在真实 GUI 验收前记为 **BLOCKED（Provider 配置入口缺失）**，不得用 Mock 结果冒充。
+**前置**：设置中至少启用一个 Provider。P0-016 已提供可编辑的 Provider 卡片；P0-017B-R2 的输入翻译使用真实 Command Code Provider 完成。第 1、3、4 项仍未执行，不得因输入翻译成功而推定通过。
 
 **步骤**：
 1. 划词翻译：在 Safari/Preview 选中中英文，按入口或菜单触发，确认悬浮面板出现 Mock/配置的 Provider 结果。
@@ -42,8 +42,18 @@
 7. 菜单：确认 8 个菜单项中，技能入口在接线后为 enabled；Settings/About/Quit 可用。
 
 **预期**：四条链路从 App 入口到正确面板；错误/取消/并发隔离；不崩溃；不伪造 Provider 结果。
-**状态**：第 1、2、5、7 项 NOT RUN；第 3、4 项 NOT RUN + Provider 配置 BLOCKED
-**证据**：待填
+**状态**：
+- 第 1 项划词翻译：**NOT RUN**
+- 第 2 项输入翻译：**PASS（2026-11-29，USER GUI VERIFIED）**
+- 第 3 项截图翻译：**NOT RUN**
+- 第 4 项截图 OCR：**NOT RUN**
+- 第 5 项取消/并发：**NOT RUN**（仅有 headless 测试）
+- 第 6 项快捷键：**NOT RUN**（真实 Carbon 未注册）
+- 第 7 项菜单：**NOT RUN**（本次未记录菜单点击证据）
+
+**输入翻译证据**：原文 `The alloy exhibits excellent strength and ductility.`；译文 `该合金表现出优异的强度和延展性。`；面板显示 `1 result · Command Code · DeepSeek V4.1 Flash (latest)`。
+
+![输入翻译成功](evidence/2026-11-29-command-code-input-translation.webp)
 
 ## 2. 设置窗口与持久化
 

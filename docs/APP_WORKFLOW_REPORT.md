@@ -19,8 +19,16 @@ route), not from isolated unit calls.
 | Screenshot OCR | action → selection/capture fake → Vision boundary → OCRSession → OCR panel → writer | **APP-LEVEL PASS** |
 
 These are **APP-LEVEL ENGINEERING VERIFIED**, not **USER GUI VERIFIED**. The App
-was not launched. No real permission, screenshot, clipboard, hotkey, AX or
-network provider was exercised.
+was not launched during P0-015. No real permission, screenshot, clipboard,
+hotkey, AX or network provider was exercised in this report.
+
+> **Post-P0-015 GUI update (2026-11-29):** the user completed one real input
+> translation through Command Code. The panel returned `该合金表现出优异的强度和延展性。`
+> for `The alloy exhibits excellent strength and ductility.` Therefore only
+> **Input Translation** is now **USER GUI VERIFIED**. Selection, screenshot
+> translation and screenshot OCR remain **NOT RUN**.
+>
+> Evidence: [screenshot](evidence/2026-11-29-command-code-input-translation.webp).
 
 ## 2. Verification
 
@@ -119,10 +127,11 @@ concurrency. P0-015 does not delete or weaken those tests.
 |---|---|
 | Selection Translation, App-level | **APP-LEVEL ENGINEERING VERIFIED** |
 | Input Translation, App-level | **APP-LEVEL ENGINEERING VERIFIED** |
+| Input Translation, user GUI | **USER GUI VERIFIED（2026-11-29）** |
 | Screenshot Translation, App-level | **APP-LEVEL ENGINEERING VERIFIED** |
 | Screenshot OCR, App-level | **APP-LEVEL ENGINEERING VERIFIED** |
 | Product-level translation without provider setup | **BLOCKED** |
-| User GUI acceptance | **NOT RUN** |
+| User GUI acceptance | **1/4（仅输入翻译 PASS；2026-11-29）** |
 | P0-013 CoreKit coverage target | **BLOCKED (79.31%)** |
 
 P0-015 therefore passes its engineering objective (0/4 assembled → 4/4
