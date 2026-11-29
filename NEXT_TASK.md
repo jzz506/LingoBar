@@ -17,6 +17,14 @@
 - P0-013 CoreKit 79.31% < 80% 仍 BLOCKED；P1 未启动。
 - 停止条件：用户实际检查中文界面与权限刷新后，再决定下一阶段；不自动进入 P1。
 
+## 0.2 P0-018-R2 稳定本地签名（已完成实验，可选集成，2026-11-29）
+
+- 报告：[docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md](docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md)。
+- 构建脚本新增 `LINGOBAR_SIGNING_MODE=stable-local`；默认仍为 adhoc/CDHash，避免未经确认降低身份约束。
+- 稳定模式 DR：`designated => identifier "com.lingobar.LingoBar"`；跨构建稳定，但 identifier-only 可被同 Bundle ID 冒充，仅限本机开发。
+- 当前 `build/LingoBar.app` 已用稳定模式重建；切换后需在系统设置中一次性移除/重新添加 LingoBar 并授权。
+- 未执行 TCC reset、未修改 TCC 数据库、未验证真实授权；Apple Development 证书不可用，自签名身份需修改 trust settings，未继续。
+
 **P0 边界**：只做四条核心旅程（跨应用划词、输入框翻译、截图翻译、截图 OCR）+ 基础设施。P0 **不做**：历史/收藏 UI、ECDICT、TTS、二维码、智能段落完整算法、多列/复杂表格、原图翻译、JS 插件、AppleScript/Shortcuts/Raycast、Anthropic/Gemini 原生适配、真实付费 API 验证。
 
 ## 0. 执行顺序

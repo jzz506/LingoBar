@@ -14,6 +14,8 @@ readonly INFO_PLIST="$PROJECT_ROOT/Resources/Info.plist"
 readonly CONFIGURATION="${LINGOBAR_BUILD_CONFIGURATION:-release}"
 readonly SCRATCH_PATH="${LINGOBAR_SCRATCH_PATH:-$PROJECT_ROOT/.build}"
 readonly EXPECTED_BUNDLE_ID="com.lingobar.LingoBar"
+readonly SIGNING_MODE="${LINGOBAR_SIGNING_MODE:-adhoc}"
+readonly STABLE_REQUIREMENT='=designated => identifier "com.lingobar.LingoBar"'
 
 fail() {
     printf 'error: %s\n' "$*" >&2
@@ -28,6 +30,18 @@ command -v swift >/dev/null 2>&1 || fail "swift is not available"
 command -v plutil >/dev/null 2>&1 || fail "plutil is not available"
 command -v codesign >/dev/null 2>&1 || fail "codesign is not available"
 command -v lipo >/dev/null 2>&1 || fail "lipo is not available"
+
+case "$SIGNING_MODE" in
+    adhoc)
+        ;;
+    stable-local)
+        # Stable identifier-only DR for local development. This weakens the
+        # code identity check; see docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md.
+        ;;
+    *)
+        fail "LINGOBAR_SIGNING_MODE must be 'adhoc' or 'stable-local'"
+        ;;
+esac
 
 [[ -f "$INFO_PLIST" ]] || fail "missing Info.plist: $INFO_PLIST"
 [[ -d "$PROJECT_ROOT/Sources/LingoBarApp" ]] || fail "missing application sources"
@@ -99,8 +113,17 @@ case " $ARCHS " in
     *) fail "expected an arm64 executable, found: $ARCHS" ;;
 esac
 
-log "Applying ad-hoc signature"
-codesign --force --sign - --timestamp=none "$TMP_BUNDLE" >/dev/null
+if [[ "$SIGNING_MODE" == "stable-local" ]]; then
+    log "Applying stable local ad-hoc signature (identifier-only DR)"
+    codesign --force --sign - --timestamp=none \
+        --requirements "$STABLE_REQUIREMENT" "$TMP_BUNDLE" >/dev/null
+    ACTUAL_REQUIREMENT="$(codesign -d -r- "$TMP_BUNDLE" 2>&1 || true)"
+    [[ "$ACTUAL_REQUIREMENT" == *"identifier \"$EXPECTED_BUNDLE_ID\""* ]] || \
+        fail "stable local signature does not carry the expected designated requirement"
+else
+    log "Applying ad-hoc signature (CDHash-bound DR)"
+    codesign --force --sign - --timestamp=none "$TMP_BUNDLE" >/dev/null
+fi
 codesign --verify --deep --strict "$TMP_BUNDLE"
 
 if [[ -e "$APP_BUNDLE" ]]; then

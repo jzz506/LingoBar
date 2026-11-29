@@ -26,6 +26,9 @@ swift test \
 # Release `.app` bundle; never launches the app
 bash scripts/build-app.sh
 
+# Optional local TCC-stable DR (identifier-only; see P0-018-R2 report)
+LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
+
 # Clean, reproducible verification
 bash scripts/verify.sh
 
@@ -46,13 +49,30 @@ requests permissions, registers hotkeys, captures the screen, or uses network.
 | Bundle ID | `com.lingobar.LingoBar` (provisional) |
 | Minimum OS | 14.0 |
 | Architecture | arm64 |
-| Signature | ad-hoc, no notarization |
-| Bundle size | 2.3 MB (Release, arm64) |
-| Executable SHA-256 | `0cfa15c731abbaff3176c1a20e00b4d89c310667e4d6b25cdf28c3213eb1b97f` |
-| Tests | 306 passed |
+| Signature | ad-hoc; optional identifier-only stable local DR |
+| Bundle size | 3.7 MB (Release, arm64) |
+| Executable SHA-256 | `012d56e9e4bd0005c84edd5276f3ea01eadf055a872b5b8a284842f08c7d60f9` (stable-local build) |
+| Tests | 403 passed |
 
 The app is not distributable yet: it has no Developer ID signature, notarization,
 installer, or update channel. Those are P3 items.
+
+## Local TCC-stable signing
+
+Default builds are ad-hoc with a CDHash-bound designated requirement (DR). A
+rebuild changes the CDHash and can invalidate an Accessibility TCC grant.
+
+For local development only, enable the identifier-only stable DR:
+
+```bash
+LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
+```
+
+This produces `designated => identifier "com.lingobar.LingoBar"`. It is stable
+across rebuilds but weaker than a Team ID signature: any local build with the
+same bundle ID can satisfy it. Do not use it for distribution. After the first
+switch, remove/re-add the app in System Settings once. Details and experiment
+data: `docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md`.
 
 ## Reproducibility Notes
 

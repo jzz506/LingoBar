@@ -81,7 +81,7 @@ scripts/verify.sh                         # 干净构建 + 全量测试 + Releas
 Tests/AcceptanceTests/                     # 17 个四链路与错误恢复集成测试
 Tests/CoreKitTests/                        # Swift Testing：模型、迁移、Keychain、脱敏、快捷键、取词、面板、App 工作流
 Resources/Info.plist                       # LSUIElement / macOS 14.0
-scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-hoc 签名
+scripts/build-app.sh                       # SwiftPM 构建 + .app 组装 + ad-hoc / 可选 stable-local 签名
 build/                                     # 生成物，Git 忽略
 ```
 
@@ -131,7 +131,12 @@ xcrun swift test \
   -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib
 
 bash scripts/build-app.sh
+
+# 本机 TCC 稳定 DR；仅本地开发，identifier-only 会降低身份约束
+LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
 ```
+
+默认 `adhoc` 使用 CDHash-bound DR；`stable-local` 使用 `identifier "com.lingobar.LingoBar"` 的稳定 DR，便于重建后复用同一条 TCC 授权。首次切换仍需在系统设置中重新授权一次；风险与实验数据见 [docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md](docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md)。
 
 仅使用 `-F` 时测试编译仍会报 `TestingMacros.TestDeclarationMacro ... plugin for module 'TestingMacros' not found`；上面的 `-load-plugin-library` 是本机 CLT 环境所需的补充。详细证据见 [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) 第 13 节与 [TEST_PLAN.md](TEST_PLAN.md)。
 

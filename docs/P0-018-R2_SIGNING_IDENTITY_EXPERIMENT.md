@@ -210,9 +210,67 @@ LingoBar.PermissionHistory.accessibility.authorized = 1
 
 **不推荐**：把 identifier-only DR 当作正式签名，或在未获批准时修改系统 trust settings 来启用自签名身份。
 
-## 11. 当前仓库状态
+## 11. 集成实现（可选本地模式）
 
-- 生产构建 `build/LingoBar.app` 未改动。
-- `scripts/build-app.sh` 未改动。
-- 本轮只新增本报告与 R1 诊断报告，未提交源码。
-- 临时实验目录：`/tmp/lingobar-signing-lab/`（不属于仓库）。
+已在 `scripts/build-app.sh` 加入显式开关，**默认仍为原有 ad-hoc/CDHash 行为**，避免未经确认降低身份约束：
+
+```bash
+# 默认：CDHash-bound DR（原行为）
+bash scripts/build-app.sh
+
+# 本机 TCC 稳定模式：identifier-only DR
+LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
+```
+
+实现内容：
+
+- `LINGOBAR_SIGNING_MODE` 只接受 `adhoc`（默认）或 `stable-local`，其他值直接失败。
+- `stable-local` 使用：
+
+```bash
+codesign --force --sign - --timestamp=none \
+  --requirements '=designated => identifier "com.lingobar.LingoBar"' \
+  "$TMP_BUNDLE"
+```
+
+- 签名后强制检查实际 DR 包含 `identifier "com.lingobar.LingoBar"`，否则构建失败。
+- 仍然执行 `codesign --verify --deep --strict`。
+
+集成验证：
+
+```text
+LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
+==> Built /Users/zhizhengju/Documents/LingoBar/build/LingoBar.app
+
+codesign -dvvv build/LingoBar.app
+Identifier=com.lingobar.LingoBar
+CDHash=a28ee0750e40d9b99ed060eefbe4affe8162ca93
+Signature=adhoc
+TeamIdentifier=not set
+
+codesign -d -r- build/LingoBar.app
+designated => identifier "com.lingobar.LingoBar"
+
+codesign --verify --deep --strict build/LingoBar.app
+PASS
+
+shasum -a 256 build/LingoBar.app/Contents/MacOS/LingoBar
+012d56e9e4bd0005c84edd5276f3ea01eadf055a872b5b8a284842f08c7d60f9
+```
+
+另外制作了 `CFBundleVersion=201/202` 的两个副本，使用同一命令签名：
+
+| 版本 | CDHash | TeamIdentifier | DR |
+|---|---|---|---|
+| 201 | `bfaf993be0cfc4112c20490d3e165a29ef98cef6` | not set | `identifier "com.lingobar.LingoBar"` |
+| 202 | `c4527c77a6443e43b19aba6fbf9ef54ef5a00522` | not set | `identifier "com.lingobar.LingoBar"` |
+
+两者 CDHash 不同、DR 相同，且 `codesign --verify --deep --strict` 均通过。
+
+## 12. 当前仓库状态
+
+- `build/LingoBar.app` 已用 `stable-local` 模式重新构建；DR 为 identifier-only。
+- `scripts/build-app.sh` 已加入可选模式；**默认 adhoc 行为未改变**。
+- 本轮新增本报告与 R1 诊断报告；临时实验目录 `/tmp/lingobar-signing-lab/` 与 `/tmp/lingobar-r2-integration/` 不属于仓库。
+- 未读取/输出 API Key，未修改 Keychain Provider 凭证，未修改 TCC 数据库，未执行 `tccutil reset`。
+- 若要恢复原 CDHash-bound 构建，运行 `bash scripts/build-app.sh`（不带环境变量）即可。

@@ -516,3 +516,12 @@ P0-018 已完成简体中文界面与权限刷新修复；下一步应进行人�
 - **验证**：403 tests（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17），0 failures；`scripts/verify.sh` 退出 0；Release 3.7 MB、arm64、Info.plist、ad-hoc 签名通过；可执行 SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`。
 - **未验证**：真实 TCC 授权/撤销/重启、六页中文布局与长文本、权限页点击、菜单/窗口交互均 USER GUI VERIFIED NOT RUN；未启动 GUI、未申请权限、未调用真实 API、未读取/修改 Keychain 凭证。
 - 交付：[docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md](docs/P0-018_ZH_HANS_AND_PERMISSION_REPORT.md)。P0-013 CoreKit 79.31% < 80% 仍 BLOCKED；P1 未启动。
+
+## 25. P0-018-R2 稳定本地签名实验与可选集成（2026-11-29）
+
+- **问题**：ad-hoc 默认 DR 绑定 CDHash，重建后 TCC Accessibility 授权可能失效。
+- **实验**：默认 ad-hoc 的 v1/v2 DR 不同；`--requirements '=designated => identifier "com.lingobar.LingoBar"'` 的 v1/v2 DR 相同、CDHash 不同，`codesign --verify --deep --strict` 均通过。自签名身份默认 `CSSMERR_TP_NOT_TRUSTED`，需改 trust settings，未获批准，未继续。Apple Development 0 identities，不可用。
+- **集成**：`scripts/build-app.sh` 新增 `LINGOBAR_SIGNING_MODE=stable-local`（默认 `adhoc`）。stable-local 使用 identifier-only DR，并校验实际 DR。默认构建不改变；仅本地开发可选，不能分发。
+- **当前产物**：`build/LingoBar.app` 已用 stable-local 重建，DR `identifier "com.lingobar.LingoBar"`，CDHash `a28ee0750e40d9b99ed060eefbe4affe8162ca93`，可执行 SHA-256 `012d56e9e4bd0005c84edd5276f3ea01eadf055a872b5b8a284842f08c7d60f9`。
+- **未验证**：切换 DR 后首次 TCC 重新授权、跨重建 TCC 复用；真实 GUI 未执行。
+- 交付：[docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md](docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md)。
