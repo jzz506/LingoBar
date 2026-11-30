@@ -8,15 +8,26 @@ import CoreKit
 final class AppKitSelectionOverlay: NSObject, SelectionRegionPresenting {
     private var windows: [SelectionOverlayWindow] = []
     private var model: SelectionOverlayModel?
-    private var continuation: CheckedContinuation<ScreenSelection?, Never>?
+    private let lifecycle: SelectionOverlayLifecycle
+    /// Windows and views stay strongly referenced until the deferred close has
+    /// run, so AppKit can never message a deallocated overlay object.
+    private var retainedWindows: [SelectionOverlayWindow] = []
+    private var retainedViews: [SelectionOverlayView] = []
+
+    init(lifecycle: SelectionOverlayLifecycle = SelectionOverlayLifecycle()) {
+        self.lifecycle = lifecycle
+        super.init()
+    }
 
     func selectRegion() async -> ScreenSelection? {
         await withCheckedContinuation { continuation in
-            guard self.continuation == nil else {
+            let accepted = lifecycle.begin { selection in
+                continuation.resume(returning: selection)
+            }
+            guard accepted else {
                 continuation.resume(returning: nil)
                 return
             }
-            self.continuation = continuation
             begin()
         }
     }
@@ -44,6 +55,9 @@ final class AppKitSelectionOverlay: NSObject, SelectionRegionPresenting {
                 backing: .buffered,
                 defer: false
             )
+            // AppKit must not release the window while its own event handler is
+            // still unwinding the drag that finished the selection.
+            window.isReleasedWhenClosed = false
             window.level = .screenSaver
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             window.isOpaque = false
@@ -66,11 +80,8 @@ final class AppKitSelectionOverlay: NSObject, SelectionRegionPresenting {
                 self.model?.update(to: Self.globalPoint(point, screen: screen, descriptor: descriptor))
             }
             view.onEnded = { [weak self] in
-                guard let self, let selection = self.model?.finish() else {
-                    self?.finish(with: nil)
-                    return
-                }
-                self.finish(with: selection)
+                guard let self else { return }
+                self.finish(with: self.model?.finish())
             }
             view.onCancelled = { [weak self] in
                 self?.finish(with: nil)
@@ -82,16 +93,32 @@ final class AppKitSelectionOverlay: NSObject, SelectionRegionPresenting {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Single teardown path for finish, cancel and shutdown. It is idempotent:
+    /// the first call wins, later calls (a stale mouse-up event, a shutdown
+    /// during capture) are ignored and never resume the continuation twice.
     private func finish(with selection: ScreenSelection?) {
-        guard let continuation else { return }
-        self.continuation = nil
         model = nil
-        for window in windows {
-            window.orderOut(nil)
-            window.close()
-        }
-        windows.removeAll()
-        continuation.resume(returning: selection)
+        let windows = self.windows
+        let views = self.windows.compactMap { $0.contentView as? SelectionOverlayView }
+        self.windows.removeAll()
+        retainedWindows = windows
+        retainedViews = views
+
+        lifecycle.finish(
+            with: selection,
+            orderOut: {
+                for window in windows {
+                    window.orderOut(nil)
+                }
+            },
+            release: { [weak self] in
+                for window in windows {
+                    window.close()
+                }
+                self?.retainedWindows.removeAll()
+                self?.retainedViews.removeAll()
+            }
+        )
     }
 
     private static func globalPoint(
