@@ -1,9 +1,11 @@
 # CURRENT_STATUS
 
-版本：Phase 0.1 / P0-018 / 2026-11-29
-日期：2026-11-29
-阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-017B-R2 + P0-018（简体中文界面与权限刷新）
-结论：**P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。403 tests、Release 3.7 MB、arm64、ad-hoc 签名通过；权限状态区分 authorized/denied/notDetermined/unknown，从系统设置返回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、菜单/设置页交互仍 USER GUI VERIFIED NOT RUN；仅输入翻译曾通过。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
+版本：Phase 0.1 / P0-019 / 2026-11-30
+日期：2026-11-30
+阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-017B-R2 + P0-018（简体中文界面与权限刷新）+ P0-019（划词读取与截图覆盖层修复）
+结论：**P0-019 修复两条核心工作流：划词读取改为 app-scoped AX 优先（system-wide 兼容回退），截图覆盖层改为幂等延迟 teardown。425 tests、Release 3.8 MB、arm64、Info.plist、ad-hoc 签名与 stable-local DR 均通过；真实划词/截图拖拽/GUI 验收仍 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 78.19%（llvm-cov 单二进制口径）< 80% 仍为 BLOCKED。**
+
+历史结论（P0-018）：**P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。403 tests、Release 3.7 MB、arm64、ad-hoc 签名通过；权限状态区分 authorized/denied/notDetermined/unknown，从系统设置返回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、菜单/设置页交互仍 USER GUI VERIFIED NOT RUN；仅输入翻译曾通过。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**
 
 ## 1. 已完成
 
@@ -525,3 +527,14 @@ P0-018 已完成简体中文界面与权限刷新修复；下一步应进行人�
 - **当前产物**：`build/LingoBar.app` 已用 stable-local 重建，DR `identifier "com.lingobar.LingoBar"`，CDHash `a28ee0750e40d9b99ed060eefbe4affe8162ca93`，可执行 SHA-256 `012d56e9e4bd0005c84edd5276f3ea01eadf055a872b5b8a284842f08c7d60f9`。
 - **未验证**：切换 DR 后首次 TCC 重新授权、跨重建 TCC 复用；真实 GUI 未执行。
 - 交付：[docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md](docs/P0-018-R2_SIGNING_IDENTITY_EXPERIMENT.md)。
+
+## 26. P0-019 核心工作流修复（2026-11-30）
+
+- **分支/基线**：从 `1d7fc6d`（含 P0-018 稳定本地签名）新建 `feature/p0-019-workflow-fixes`；`git merge-base --is-ancestor 7d16aef 1d7fc6d` = 0（后者是前者后代）；未执行 reset/clean/强制 checkout，未提交内容全部保留。
+- **P0-019A 划词翻译**（`d6d2792`）：系统范围 `kAXFocusedUIElementAttribute` 在 macOS 27 返回 `-25204`，app-scoped 元素可读但 `kAXSelectedTextAttribute` 返回 `-25205`。改为 app-scoped 优先 + system-wide 回退，新增 `FrontmostApplicationTracker` 记录最近非自身 frontmost PID，`selectedText` 与 `range`/`value` 双路径，补 `.unsupportedApplication` 等 typed errors，日志只记 stage/scope/role/长度/AX 错误标签；剪贴板回退保持关闭、未注册真实快捷键。
+- **P0-019B 截图覆盖层**（`f06edac`）：`.ips` 三份均为主线程 `EXC_BAD_ACCESS`（`objc_release` ← `NSAutoreleasePool drain` ← `main.swift:20`）。旧 `finish()` 在 mouseUp 栈内 `close()` 窗口（`isReleasedWhenClosed` 默认 true）→ use-after-free。新增 `SelectionOverlayLifecycle`：completion 只投递一次、finish/cancel 同一 teardown、先 `orderOut` 再下一主队列批次 `close`、窗口与 View 保持强引用、`isReleasedWhenClosed = false`。
+- **测试**：CoreKit 217 → 239（+22），全量 **425 passed**（CoreKit 239 + TranslationKit 136 + OCRKit 33 + Acceptance 17），0 failed。`scripts/verify.sh` 与 `--coverage` 均退出 0。
+- **产物**：Release 3.8 MB、arm64、Info.plist OK、`codesign --verify --deep --strict` 通过；ad-hoc DR 为 cdhash 绑定，stable-local DR 为 `identifier "com.lingobar.LingoBar"`；最终 `build/LingoBar.app` 可执行 SHA-256 `f0fa907d04bed8ddf0dd5b29d46e12fa5c5bbee46ff67b4e1170fb25c399abf0`。
+- **未验证**：真实划词（Word/Safari/Preview/终端）、真实拖拽截图与 Esc 取消、多显示器、崩溃是否消除、TCC 与快捷键均 USER GUI VERIFIED NOT RUN；未启动 GUI、未申请权限、未调用真实 Provider API、未读取 Key。
+- **覆盖率**：CoreKit 78.19%（llvm-cov 单二进制，2921 行中 637 未覆盖）< 80%，P0-013 仍 BLOCKED；未降低门槛、未排除系统适配器。
+- 交付：[docs/P0-019_FIX_REPORT.md](docs/P0-019_FIX_REPORT.md)、[docs/P0-019_DIAGNOSIS_AND_FIX_PLAN.md](docs/P0-019_DIAGNOSIS_AND_FIX_PLAN.md)。P1 未启动。
