@@ -3,6 +3,7 @@
 版本：Phase 0.1 / P0-019 / 2026-11-30
 日期：2026-11-30
 阶段：Phase 0.1（Specification Hardening）+ P0-001 至 P0-017B-R2 + P0-018（简体中文界面与权限刷新）+ P0-019（划词读取与截图覆盖层修复）
+状态：**已归档（2026-11-30，tag `archive-v1.0`）——不再维护**；作者已改用 EasyDict。详见 [FINAL_ARCHIVE_REPORT.md](FINAL_ARCHIVE_REPORT.md)。
 结论：**P0-019 修复两条核心工作流：划词读取改为 app-scoped AX 优先（system-wide 兼容回退），截图覆盖层改为幂等延迟 teardown。425 tests、Release 3.8 MB、arm64、Info.plist、ad-hoc 签名与 stable-local DR 均通过；真实划词/截图拖拽/GUI 验收仍 USER GUI VERIFIED NOT RUN。P0-013 CoreKit 覆盖率 78.19%（llvm-cov 单二进制口径）< 80% 仍为 BLOCKED。**
 
 历史结论（P0-018）：**P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。403 tests、Release 3.7 MB、arm64、ad-hoc 签名通过；权限状态区分 authorized/denied/notDetermined/unknown，从系统设置返回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、菜单/设置页交互仍 USER GUI VERIFIED NOT RUN；仅输入翻译曾通过。P0-013 CoreKit 79.31% < 80% 仍为 BLOCKED。**

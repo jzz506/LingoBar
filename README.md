@@ -1,10 +1,18 @@
 # LingoBar
 
-> 版本：Phase 0.1 / P0-018 / 2026-11-29
+> **ARCHIVED — NO FURTHER DEVELOPMENT PLANNED**
+>
+> 本项目于 2026-11-30 归档，并以标签 `archive-v1.0` 发布为公共只读档案。作者已改用 EasyDict，不再计划继续开发 LingoBar。代码、测试与文档按原样保留，仅供阅读与参考；不再接受 issue / PR，也不再提供支持、更新或修复。
+>
+> 最后一次工程状态：**425 tests passed**、`scripts/verify.sh` 通过、Release 3.8 MB / arm64 / ad-hoc 签名。完整的人工 GUI 产品验收**从未全部完成**，详见 [FINAL_ARCHIVE_REPORT.md](FINAL_ARCHIVE_REPORT.md)。工程测试通过不等于产品验收通过。
+
+> 版本：Phase 0.1 / P0-019（归档）/ 2026-11-30
 
 LingoBar 是一个独立设计的、**个人使用优先的 macOS 菜单栏翻译与 OCR 工具**。第一用户是软件所有者本人；首要场景是阅读英文科研论文、技术文档、课程材料，跨应用取词翻译，截图/图片 OCR，以及对照不同 Provider 的结果。Bob 1.22.0 是长期功能参考基线，不是必须逐项复制的合同；96 项功能矩阵用于追踪兼容性，不代表 P0 全部交付。项目不设置订阅、账号系统或付费解锁。
 
-> 当前状态：**Phase 0.1 文档修订完成；P0-001 至 P0-018 已完成。P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。全量 403 tests 通过（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17），Release 3.7 MB、arm64、ad-hoc 签名通过（SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`）。权限检测结合只读 TCC 检测与本地历史区分 authorized/denied/notDetermined/unknown；从系统设置切回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、权限页交互仍 **USER GUI VERIFIED NOT RUN**。四条 App 链路仍为 APP-LEVEL ENGINEERING VERIFIED；真实 GUI 仅输入翻译曾通过（P0-017B-R2），划词、截图翻译、截图 OCR、菜单/设置页完整交互、快捷键、剪贴板仍 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED。**
+> 归档前最终状态（P0-019）：**P0-019A 修复划词读取（app-scoped AX 优先、system-wide 兼容回退、typed errors、诊断脱敏），P0-019B 修复截图覆盖层 use-after-free（幂等延迟 teardown、窗口与 View 强引用、`isReleasedWhenClosed = false`）。两项均为工程修复；划词翻译、截图翻译、截图 OCR 与菜单/设置交互的最终 GUI 验收仍未执行（USER GUI VERIFIED NOT RUN）。全量 **425 tests passed**（CoreKit 239 + TranslationKit 136 + OCRKit 33 + Acceptance 17），`scripts/verify.sh` 与 `--coverage` 均退出 0；Release 3.8 MB、arm64、Info.plist 校验通过、`codesign --verify --deep --strict` 通过；最终 stable-local 产物可执行 SHA-256 `f0fa907d04bed8ddf0dd5b29d46e12fa5c5bbee46ff67b4e1170fb25c399abf0`。Command Code 输入翻译曾于 2026-11-29 通过真实 GUI 验证（仅输入链路）。CoreKit 覆盖率 78.19%（`llvm-cov` 单二进制口径）< 80%，**P0-013 仍 BLOCKED**；P1 未启动。证据见 [docs/P0-019_FIX_REPORT.md](docs/P0-019_FIX_REPORT.md)。**
+>
+> 历史状态（P0-018）：**Phase 0.1 文档修订完成；P0-001 至 P0-018 已完成。P0-018 完成全应用简体中文化（菜单栏、六页设置、输入窗、翻译面板、OCR 结果、权限说明、日志与错误）与 Accessibility 权限刷新修复。全量 403 tests 通过（CoreKit 217 + TranslationKit 136 + OCRKit 33 + Acceptance 17），Release 3.7 MB、arm64、ad-hoc 签名通过（SHA-256 `64861f40078119b33f2d9a009c99c5923c152c7f319942891a3136a88a781f6f`）。权限检测结合只读 TCC 检测与本地历史区分 authorized/denied/notDetermined/unknown；从系统设置切回时自动刷新，不自动申请、不伪造授权。真实 TCC 授权/撤销、六页中文布局、权限页交互仍 **USER GUI VERIFIED NOT RUN**。四条 App 链路仍为 APP-LEVEL ENGINEERING VERIFIED；真实 GUI 仅输入翻译曾通过（P0-017B-R2），划词、截图翻译、截图 OCR、菜单/设置页完整交互、快捷键、剪贴板仍 NOT RUN。P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED。**
 >
 > 历史状态（P0-017B-R2）：**Phase 0.1 文档修订完成；P0-001 至 P0-016 已完成。P0-017A 真实启动发现 SwiftUI `Settings` scene 自动打开空白窗；P0-017A-R1 已定位并改为 AppKit 生命周期，修复后启动 `windows=0`、仅状态栏。P0-017B 修复 Command Code 模型身份、`supported_endpoints` 路由、Provider label 与脱敏诊断。P0-017B-R2 用真实 400 与本地非敏感配置证明：旧配置把展示名写入 `model`，请求体原样发送；现已增加 catalog-backed 模型身份归一化，请求前解析为 API id，歧义/未知则拒绝发送，并同时覆盖 OpenAI 与 Anthropic 路由。全量 399 tests 通过，Release 3.6 MB、arm64、ad-hoc 签名通过（SHA-256 `32ba0f787e0ac7c7b790f7b97a3cc4952622ef0f277aab54cb9685f9dd8c8110`）。2026-11-29 真实 Command Code 输入翻译成功（`The alloy exhibits excellent strength and ductility.` → `该合金表现出优异的强度和延展性。`），**仅输入链路 USER GUI VERIFIED**；划词、截图翻译、截图 OCR、权限与完整产品验收仍 NOT RUN/BLOCKED；P0-013 CoreKit 覆盖率 79.31% < 80% 保持 BLOCKED**。真实全局快捷键注册、真实 AX 取词、真实剪贴板回退、CGEvent 复制、NSEvent monitor、NSPanel 显示、真实截图与真实网络请求从未执行。
 >
@@ -159,6 +167,8 @@ LINGOBAR_SIGNING_MODE=stable-local bash scripts/build-app.sh
 - 不通过抓取 Cookie、复制私有 Token、逆向非公开接口来复用会员权益。
 - 不在 Phase 0 启动会抢占前台的 GUI 测试、模拟键鼠、修改系统快捷键或自动申请权限。
 
-## 6. 下一步
+## 6. 归档状态（原“下一步”）
+
+> 项目已归档，不再继续开发。以下内容是归档时点的进展与未完成事项，保留作为历史记录；其中“下一步应做……”不再执行。
 
 P0-001 至 P0-018 已执行；P0-017A/R1 修复真实启动空白 Settings 窗口；P0-017B/R2 修复 Command Code 模型身份与诊断；P0-018 完成全应用简体中文与权限刷新修复。P0-013 的验证与性能基线完成，但 CoreKit 覆盖率 79.31% < 80% 仍为 BLOCKED；P0-015 已完成 composition root、输入窗、选区覆盖层、菜单/快捷键分发与 App 级测试，四条链路 APP-LEVEL ENGINEERING VERIFIED；P0-016 接入阿里云百炼与 Command Code。仍阻塞产品验收：划词翻译、截图翻译、截图 OCR、菜单/设置页交互、权限、截图、快捷键与剪贴板仍未验证；P0-013 CoreKit 覆盖率仍 BLOCKED。下一步应进行人工 GUI 验收（权限刷新、六页中文布局、菜单/窗口交互）；在此之前不宣称 P0 完成，也不自动进入 P1。当前不启动 GUI、不显示设置/关于面板、不创建或显示真实 NSPanel、不安装 NSEvent monitor、不注册真实全局快捷键、不执行真实 AX 取词或剪贴板回退、不申请权限、不调用真实 API。付费 API、真实凭证、GUI 交互和权限仍需单独批准。
