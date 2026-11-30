@@ -28,6 +28,17 @@ final class CallCounter: @unchecked Sendable {
 final class AcceptanceElement: AccessibilityElement {}
 
 @MainActor
+final class FixedFrontmost: FrontmostApplicationProviding {
+    var pid: pid_t?
+
+    init(pid: pid_t? = 42) {
+        self.pid = pid
+    }
+
+    func frontmostApplicationPID() -> pid_t? { pid }
+}
+
+@MainActor
 final class ScriptedAccessibility: AccessibilitySelecting {
     var trusted = true
     var pid: pid_t? = 42
@@ -39,10 +50,11 @@ final class ScriptedAccessibility: AccessibilitySelecting {
 
     func isTrusted() -> Bool { trusted }
     func frontmostApplicationPID() -> pid_t? { pid }
-    func focusedElement() throws -> (any AccessibilityElement)? {
+    func focusedElement(appPID pid: pid_t) throws -> (any AccessibilityElement)? {
         if let error { throw error }
         return element
     }
+    func focusedElementSystemWide() throws -> (any AccessibilityElement)? { nil }
     func selectedText(of element: any AccessibilityElement) throws -> String? {
         if let error { throw error }
         return selectedTextValue

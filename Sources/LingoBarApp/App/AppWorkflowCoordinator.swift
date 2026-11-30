@@ -418,17 +418,53 @@ final class AppWorkflowCoordinator {
     }
 
     private func showSelectionError(_ error: Error) {
-        if let selectionError = error as? SelectionCaptureError,
-           selectionError == .permissionDenied {
+        guard let selectionError = error as? SelectionCaptureError else {
+            showError(
+                summary: L10n.selectionCaptureFailed,
+                detail: Self.safeDescription(of: error)
+            )
+            return
+        }
+        Log.app.info("workflow.selection result=failed kind=\(selectionError.diagnosticLabel)")
+        switch selectionError {
+        case .permissionDenied:
             showError(
                 summary: L10n.accessibilityRequired,
                 detail: L10n.accessibilityRequiredDetail,
                 retryable: false
             )
-        } else {
+        case .noSelection:
+            showError(
+                summary: L10n.noTextSelected,
+                detail: L10n.noSelection
+            )
+        case .timeout:
+            showError(
+                summary: L10n.selectionTimeout,
+                detail: L10n.selectionTimedOut
+            )
+        case .unsupportedApplication:
+            showError(
+                summary: L10n.selectionUnsupportedApplication,
+                detail: L10n.selectionUnsupportedApplicationDetail
+            )
+        case .focusChanged:
+            showError(
+                summary: L10n.selectionFocusChanged,
+                detail: L10n.frontmostChanged
+            )
+        case .clipboardFallbackDisabled:
             showError(
                 summary: L10n.selectionCaptureFailed,
-                detail: Self.safeDescription(of: error)
+                detail: L10n.clipboardFallbackDisabled,
+                retryable: false
+            )
+        case .accessibilityFailure, .secureInput, .clipboardSnapshotUnavailable,
+             .clipboardReadFailed, .concurrentClipboardModification,
+             .copyCommandFailed, .clipboardRestoreFailed:
+            showError(
+                summary: L10n.selectionCaptureFailed,
+                detail: Self.safeDescription(of: selectionError)
             )
         }
     }

@@ -436,6 +436,50 @@ struct AppWorkflowTests {
         #expect(failure.detail == L10n.accessibilityRequiredDetail)
     }
 
+    @Test("Unsupported application names the missing AX text attribute")
+    func selectionUnsupportedApplication() async {
+        let fixture = makeFixture(selectionError: SelectionCaptureError.unsupportedApplication)
+        fixture.composition.dispatch(.selectionTranslation)
+        await fixture.composition.waitForCurrentWorkflow()
+
+        guard case let .error(failure) = fixture.store.state.content else {
+            Issue.record("expected unsupported-application error")
+            return
+        }
+        #expect(failure.summary == L10n.selectionUnsupportedApplication)
+        #expect(failure.detail == L10n.selectionUnsupportedApplicationDetail)
+        #expect(failure.isRetryable)
+    }
+
+    @Test("Selection timeout reports the timeout instead of a generic failure")
+    func selectionTimeoutMessage() async {
+        let fixture = makeFixture(selectionError: SelectionCaptureError.timeout)
+        fixture.composition.dispatch(.selectionTranslation)
+        await fixture.composition.waitForCurrentWorkflow()
+
+        guard case let .error(failure) = fixture.store.state.content else {
+            Issue.record("expected timeout error")
+            return
+        }
+        #expect(failure.summary == L10n.selectionTimeout)
+        #expect(failure.detail == L10n.selectionTimedOut)
+        #expect(failure.isRetryable)
+    }
+
+    @Test("Focus change during selection asks the user to retry")
+    func selectionFocusChangedMessage() async {
+        let fixture = makeFixture(selectionError: SelectionCaptureError.focusChanged)
+        fixture.composition.dispatch(.selectionTranslation)
+        await fixture.composition.waitForCurrentWorkflow()
+
+        guard case let .error(failure) = fixture.store.state.content else {
+            Issue.record("expected focus-change error")
+            return
+        }
+        #expect(failure.summary == L10n.selectionFocusChanged)
+        #expect(failure.detail == L10n.frontmostChanged)
+    }
+
     @Test("Shutdown cancels the active selection workflow and closes the panel")
     func shutdown() async {
         let fixture = makeFixture()

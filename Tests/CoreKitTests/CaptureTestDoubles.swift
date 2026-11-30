@@ -27,8 +27,19 @@ final class MockCaptureAccessibility: AccessibilitySelecting {
         return pids[min(pidIndex, pids.count - 1)]
     }
 
-    func focusedElement() throws -> (any AccessibilityElement)? {
-        MockCaptureElement()
+    var appScopedElement: (any AccessibilityElement)? = MockCaptureElement()
+    var appScopedError: SelectionCaptureError?
+    var systemWideElement: (any AccessibilityElement)?
+    var systemWideError: SelectionCaptureError?
+
+    func focusedElement(appPID pid: pid_t) throws -> (any AccessibilityElement)? {
+        if let appScopedError { throw appScopedError }
+        return appScopedElement
+    }
+
+    func focusedElementSystemWide() throws -> (any AccessibilityElement)? {
+        if let systemWideError { throw systemWideError }
+        return systemWideElement
     }
 
     func selectedText(of element: any AccessibilityElement) throws -> String? {

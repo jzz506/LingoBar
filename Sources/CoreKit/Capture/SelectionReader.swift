@@ -12,6 +12,9 @@ public enum SelectionCaptureError: Error, Equatable, Sendable, LocalizedError {
     case secureInput
     case timeout
     case focusChanged
+    /// The element or application exposes no AX text attribute at all
+    /// (`attributeUnsupported`), which is different from "nothing selected".
+    case unsupportedApplication
     case clipboardFallbackDisabled
     case clipboardSnapshotUnavailable
     case clipboardReadFailed
@@ -32,6 +35,8 @@ public enum SelectionCaptureError: Error, Equatable, Sendable, LocalizedError {
             return L10n.selectionTimedOut
         case .focusChanged:
             return L10n.frontmostChanged
+        case .unsupportedApplication:
+            return L10n.selectionUnsupportedApplicationDetail
         case .clipboardFallbackDisabled:
             return L10n.clipboardFallbackDisabled
         case .clipboardSnapshotUnavailable:
@@ -48,31 +53,75 @@ public enum SelectionCaptureError: Error, Equatable, Sendable, LocalizedError {
             return L10n.accessibilityRequestFailedDetail(code)
         }
     }
+
+    /// Stable, text-free label for diagnostics. Never contains selected text,
+    /// clipboard contents, or credentials.
+    public var diagnosticLabel: String {
+        switch self {
+        case .noSelection: "noSelection"
+        case .permissionDenied: "permissionDenied"
+        case .secureInput: "secureInput"
+        case .timeout: "timeout"
+        case .focusChanged: "focusChanged"
+        case .unsupportedApplication: "unsupportedApplication"
+        case .clipboardFallbackDisabled: "clipboardFallbackDisabled"
+        case .clipboardSnapshotUnavailable: "clipboardSnapshotUnavailable"
+        case .clipboardReadFailed: "clipboardReadFailed"
+        case .concurrentClipboardModification: "concurrentClipboardModification"
+        case .copyCommandFailed: "copyCommandFailed"
+        case .clipboardRestoreFailed: "clipboardRestoreFailed"
+        case let .accessibilityFailure(code): "accessibilityFailure(\(code))"
+        }
+    }
 }
 
 // MARK: - AX abstraction
 
 /// A testable handle for an accessibility element. Production wraps `AXUIElement`;
 /// tests use an inert value and never touch real applications.
-public protocol AccessibilityElement: AnyObject {}
+public protocol AccessibilityElement: AnyObject {
+    /// Owning process of the element, when known.
+    var processIdentifier: pid_t? { get }
+}
+
+public extension AccessibilityElement {
+    var processIdentifier: pid_t? { nil }
+}
 
 @MainActor
 public protocol AccessibilitySelecting: AnyObject {
     /// Prompt must always be false in LingoBar. This API only checks status.
     func isTrusted() -> Bool
+    /// Live system-wide frontmost PID. Clipboard fallback still uses this.
     func frontmostApplicationPID() -> pid_t?
-    func focusedElement() throws -> (any AccessibilityElement)?
+    /// Focused element inside one application process. Primary path: the
+    /// system-wide query cannot complete on recent macOS releases.
+    func focusedElement(appPID pid: pid_t) throws -> (any AccessibilityElement)?
+    /// Compatibility fallback for systems where the app-scoped query fails.
+    func focusedElementSystemWide() throws -> (any AccessibilityElement)?
+    func role(of element: any AccessibilityElement) throws -> String?
     func selectedText(of element: any AccessibilityElement) throws -> String?
     func selectedTextRange(of element: any AccessibilityElement) throws -> NSRange?
     func value(of element: any AccessibilityElement) throws -> String?
 }
 
+public extension AccessibilitySelecting {
+    func role(of element: any AccessibilityElement) throws -> String? { nil }
+}
+
 @MainActor
 public final class SystemAccessibilityElement: AccessibilityElement {
     let element: AXUIElement
+    public let processIdentifier: pid_t?
 
     init(_ element: AXUIElement) {
         self.element = element
+        var pid: pid_t = 0
+        if AXUIElementGetPid(element, &pid) == .success {
+            self.processIdentifier = pid
+        } else {
+            self.processIdentifier = nil
+        }
     }
 }
 
@@ -82,7 +131,11 @@ public final class SystemAccessibilityElement: AccessibilityElement {
 public final class SystemAccessibilityClient: AccessibilitySelecting {
     public static let messagingTimeout: Float = 0.1
 
-    public init() {}
+    private let ownProcessIdentifier: pid_t
+
+    public init(ownProcessIdentifier: pid_t = ProcessInfo.processInfo.processIdentifier) {
+        self.ownProcessIdentifier = ownProcessIdentifier
+    }
 
     // The SDK exposes AXTrustedCheckOptionPrompt as a mutable C global, which
     // Swift 6 rejects in concurrently-executed code. The literal below is the
@@ -98,19 +151,31 @@ public final class SystemAccessibilityClient: AccessibilitySelecting {
         NSWorkspace.shared.frontmostApplication?.processIdentifier
     }
 
-    public func focusedElement() throws -> (any AccessibilityElement)? {
+    public func focusedElement(appPID pid: pid_t) throws -> (any AccessibilityElement)? {
+        let application = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(application, Self.messagingTimeout)
+        guard let element = try focusedElement(of: application),
+              element.processIdentifier != ownProcessIdentifier else {
+            return nil
+        }
+        return element
+    }
+
+    public func focusedElementSystemWide() throws -> (any AccessibilityElement)? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, Self.messagingTimeout)
+        guard let element = try focusedElement(of: system),
+              element.processIdentifier != ownProcessIdentifier else {
+            return nil
+        }
+        return element
+    }
 
-        guard let raw = try copyAttribute(system, kAXFocusedUIElementAttribute) else {
+    public func role(of element: any AccessibilityElement) throws -> String? {
+        guard let raw = try copyAttribute(axElement(from: element), kAXRoleAttribute) else {
             return nil
         }
-        guard CFGetTypeID(raw) == AXUIElementGetTypeID() else {
-            return nil
-        }
-        let element = raw as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, Self.messagingTimeout)
-        return SystemAccessibilityElement(element)
+        return raw as? String
     }
 
     public func selectedText(of element: any AccessibilityElement) throws -> String? {
@@ -133,9 +198,11 @@ public final class SystemAccessibilityClient: AccessibilitySelecting {
         var range = CFRange()
         guard AXValueGetValue(axValue, .cfRange, &range),
               range.location >= 0,
-              range.length > 0 else {
+              range.length >= 0 else {
             return nil
         }
+        // A zero-length range is still positive evidence that the element
+        // supports AX text selection; the reader maps it to noSelection.
         return NSRange(location: range.location, length: range.length)
     }
 
@@ -160,14 +227,45 @@ public final class SystemAccessibilityClient: AccessibilitySelecting {
         return nil
     }
 
+    private func focusedElement(of root: AXUIElement) throws -> (any AccessibilityElement)? {
+        var raw: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(
+            root,
+            kAXFocusedUIElementAttribute as CFString,
+            &raw
+        )
+        switch status {
+        case .success:
+            break
+        case .noValue, .attributeUnsupported, .illegalArgument, .invalidUIElement:
+            return nil
+        case .apiDisabled:
+            throw SelectionCaptureError.permissionDenied
+        case .cannotComplete:
+            throw SelectionCaptureError.timeout
+        default:
+            throw SelectionCaptureError.accessibilityFailure(status.rawValue)
+        }
+        guard let raw, CFGetTypeID(raw) == AXUIElementGetTypeID() else {
+            return nil
+        }
+        let element = unsafeDowncast(raw, to: AXUIElement.self)
+        AXUIElementSetMessagingTimeout(element, Self.messagingTimeout)
+        return SystemAccessibilityElement(element)
+    }
+
     private func copyAttribute(_ element: AXUIElement, _ attribute: String) throws -> CFTypeRef? {
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
         switch status {
         case .success:
             return value
-        case .noValue, .attributeUnsupported, .illegalArgument, .invalidUIElement:
+        case .noValue:
             return nil
+        case .attributeUnsupported, .illegalArgument:
+            throw SelectionCaptureError.unsupportedApplication
+        case .invalidUIElement:
+            throw SelectionCaptureError.focusChanged
         case .apiDisabled:
             throw SelectionCaptureError.permissionDenied
         case .cannotComplete:
@@ -181,69 +279,181 @@ public final class SystemAccessibilityClient: AccessibilitySelecting {
 // MARK: - Reader
 
 /// AX-first selection acquisition with focus checks. It deliberately has no
-/// pasteboard dependency; clipboard fallback is a separate opt-in component.
+/// pasteboard dependency; clipboard fallback is a separate opt-in component that
+/// stays disabled in this build.
+///
+/// Diagnostics record only the stage, AX error code, element role and text
+/// length. They never record selected text or clipboard contents.
 @MainActor
 public final class SelectionReader {
     private let accessibility: AccessibilitySelecting
+    private let frontmost: any FrontmostApplicationProviding
+    private let log: Log
 
-    public init(accessibility: AccessibilitySelecting = SystemAccessibilityClient()) {
+    public init(
+        accessibility: AccessibilitySelecting = SystemAccessibilityClient(),
+        frontmost: (any FrontmostApplicationProviding)? = nil,
+        log: Log = Log(category: "selection", buffer: .shared)
+    ) {
         self.accessibility = accessibility
+        self.frontmost = frontmost ?? FrontmostApplicationTracker()
+        self.log = log
     }
 
     public func readSelection() throws -> String {
-        let initialPID = accessibility.frontmostApplicationPID()
-
         guard accessibility.isTrusted() else {
+            log.warning("selection.read stage=trust result=permissionDenied")
             throw SelectionCaptureError.permissionDenied
         }
-        guard let initialPID else {
+        guard let targetPID = frontmost.frontmostApplicationPID() else {
+            log.warning("selection.read stage=target result=noFrontmostApplication")
             throw SelectionCaptureError.focusChanged
         }
-        try ensureFocus(initialPID)
+        log.debug("selection.read stage=target pid=\(targetPID)")
+        try ensureFocus(targetPID, stage: "preflight")
 
-        let element: any AccessibilityElement
         do {
-            guard let focused = try accessibility.focusedElement() else {
-                // An invalid focused element can be a focus change. Recheck
-                // before settling on noSelection.
-                try ensureFocus(initialPID)
-                throw SelectionCaptureError.noSelection
-            }
-            element = focused
+            let element = try resolveFocusedElement(targetPID: targetPID)
+            let text = try extractSelection(from: element, targetPID: targetPID)
+            log.info("selection.read stage=result length=\(text.count)")
+            return text
         } catch let error as SelectionCaptureError {
+            log.info("selection.read stage=failure kind=\(error.diagnosticLabel)")
             throw error
+        }
+    }
+
+    /// App-scoped focused element first, system-wide only as compatibility
+    /// fallback. Both scopes are re-validated against the target PID.
+    private func resolveFocusedElement(targetPID: pid_t) throws -> any AccessibilityElement {
+        var appScopedError: SelectionCaptureError?
+
+        do {
+            if let element = try accessibility.focusedElement(appPID: targetPID) {
+                log.debug("selection.read stage=focus scope=application result=ok role=\(roleLabel(of: element))")
+                return element
+            }
+            log.debug("selection.read stage=focus scope=application result=empty")
+        } catch let error as SelectionCaptureError {
+            appScopedError = error
+            log.info("selection.read stage=focus scope=application result=failed error=\(error.diagnosticLabel)")
         } catch {
-            throw SelectionCaptureError.accessibilityFailure(-1)
+            appScopedError = .accessibilityFailure(-1)
+            log.info("selection.read stage=focus scope=application result=failed error=unknown")
         }
 
         do {
-            if let selected = try accessibility.selectedText(of: element),
-               isUsable(selected) {
-                try ensureFocus(initialPID)
-                return selected
+            if let element = try accessibility.focusedElementSystemWide() {
+                log.info("selection.read stage=focus scope=systemWide result=ok role=\(roleLabel(of: element))")
+                return element
             }
-
-            if let range = try accessibility.selectedTextRange(of: element),
-               let value = try accessibility.value(of: element),
-               let extracted = extract(range: range, from: value),
-               isUsable(extracted) {
-                try ensureFocus(initialPID)
-                return extracted
-            }
+            log.debug("selection.read stage=focus scope=systemWide result=empty")
         } catch let error as SelectionCaptureError {
-            throw error
+            log.info("selection.read stage=focus scope=systemWide result=failed error=\(error.diagnosticLabel)")
+            if appScopedError == nil { appScopedError = error }
         } catch {
-            throw SelectionCaptureError.accessibilityFailure(-1)
+            if appScopedError == nil { appScopedError = .accessibilityFailure(-1) }
+            log.info("selection.read stage=focus scope=systemWide result=failed error=unknown")
         }
 
-        try ensureFocus(initialPID)
+        try ensureFocus(targetPID, stage: "focusResolution")
+        if let appScopedError {
+            throw appScopedError
+        }
         throw SelectionCaptureError.noSelection
     }
 
-    private func ensureFocus(_ pid: pid_t) throws {
-        guard accessibility.frontmostApplicationPID() == pid else {
+    private func extractSelection(
+        from element: any AccessibilityElement,
+        targetPID: pid_t
+    ) throws -> String {
+        var sawSupportedAttribute = false
+        var sawUnsupportedAttribute = false
+        var pendingError: SelectionCaptureError?
+
+        do {
+            if let selected = try accessibility.selectedText(of: element) {
+                sawSupportedAttribute = true
+                if isUsable(selected) {
+                    try ensureFocus(targetPID, stage: "selectedText")
+                    log.debug("selection.read stage=selectedText result=ok length=\(selected.count)")
+                    return selected
+                }
+                log.debug("selection.read stage=selectedText result=empty")
+            } else {
+                log.debug("selection.read stage=selectedText result=missing")
+            }
+        } catch let error as SelectionCaptureError {
+            switch error {
+            case .unsupportedApplication:
+                sawUnsupportedAttribute = true
+            case .permissionDenied, .focusChanged:
+                throw error
+            default:
+                if pendingError == nil { pendingError = error }
+            }
+            log.debug("selection.read stage=selectedText result=failed error=\(error.diagnosticLabel)")
+        } catch {
+            if pendingError == nil { pendingError = .accessibilityFailure(-1) }
+            log.debug("selection.read stage=selectedText result=failed error=unknown")
+        }
+
+        do {
+            if let range = try accessibility.selectedTextRange(of: element) {
+                sawSupportedAttribute = true
+                log.debug("selection.read stage=selectedRange location=\(range.location) length=\(range.length)")
+                if range.length > 0 {
+                    if let value = try accessibility.value(of: element) {
+                        sawSupportedAttribute = true
+                        if let extracted = extract(range: range, from: value),
+                           isUsable(extracted) {
+                            try ensureFocus(targetPID, stage: "rangeValue")
+                            log.debug("selection.read stage=rangeValue result=ok length=\(extracted.count)")
+                            return extracted
+                        }
+                        log.debug("selection.read stage=rangeValue result=invalid")
+                    } else {
+                        log.debug("selection.read stage=value result=missing")
+                    }
+                }
+            } else {
+                log.debug("selection.read stage=selectedRange result=missing")
+            }
+        } catch let error as SelectionCaptureError {
+            switch error {
+            case .unsupportedApplication:
+                sawUnsupportedAttribute = true
+            case .permissionDenied, .focusChanged:
+                throw error
+            default:
+                if pendingError == nil { pendingError = error }
+            }
+            log.debug("selection.read stage=rangeValue result=failed error=\(error.diagnosticLabel)")
+        } catch {
+            if pendingError == nil { pendingError = .accessibilityFailure(-1) }
+            log.debug("selection.read stage=rangeValue result=failed error=unknown")
+        }
+
+        try ensureFocus(targetPID, stage: "conclusion")
+        if let pendingError {
+            throw pendingError
+        }
+        if sawUnsupportedAttribute && !sawSupportedAttribute {
+            throw SelectionCaptureError.unsupportedApplication
+        }
+        throw SelectionCaptureError.noSelection
+    }
+
+    private func ensureFocus(_ pid: pid_t, stage: String) throws {
+        guard frontmost.frontmostApplicationPID() == pid else {
+            log.info("selection.read stage=focusCheck result=focusChanged scope=\(stage)")
             throw SelectionCaptureError.focusChanged
         }
+    }
+
+    private func roleLabel(of element: any AccessibilityElement) -> String {
+        let role = (try? accessibility.role(of: element)) ?? nil
+        return role ?? "unknown"
     }
 
     private func isUsable(_ text: String) -> Bool {

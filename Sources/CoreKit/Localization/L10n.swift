@@ -338,6 +338,10 @@ public enum L10n {
     public static let accessibilityRequired = "需要辅助功能权限"
     public static let accessibilityRequiredDetail = "请在“系统设置 → 隐私与安全性 → 辅助功能”中启用 LingoBar，然后重试。"
     public static let selectionCaptureFailed = "取词失败"
+    public static let selectionTimeout = "取词超时"
+    public static let selectionUnsupportedApplication = "当前应用不支持直接取词"
+    public static let selectionUnsupportedApplicationDetail = "该应用没有提供可读取的选中文本属性。剪贴板回退当前未启用，可换一个应用重试。"
+    public static let selectionFocusChanged = "前台应用已切换"
     public static let operationFailed = "操作无法完成。"
     public static let ocrFailed = "文字识别失败"
 

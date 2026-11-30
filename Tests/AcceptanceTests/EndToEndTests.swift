@@ -11,7 +11,7 @@ import TranslationKit
 func selectionTranslationEndToEnd() async throws {
     let accessibility = ScriptedAccessibility()
     accessibility.selectedTextValue = "Hello from another application"
-    let reader = SelectionReader(accessibility: accessibility)
+    let reader = SelectionReader(accessibility: accessibility, frontmost: FixedFrontmost(pid: accessibility.pid))
     let selection = try reader.readSelection()
 
     let counter = CallCounter()
@@ -45,7 +45,7 @@ func selectionEmptyDoesNotTranslate() async throws {
     accessibility.selectedTextValue = nil
     accessibility.selectedRangeValue = nil
     accessibility.valueValue = nil
-    let reader = SelectionReader(accessibility: accessibility)
+    let reader = SelectionReader(accessibility: accessibility, frontmost: FixedFrontmost(pid: accessibility.pid))
 
     var caught: SelectionCaptureError?
     do {
